@@ -22,7 +22,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 :focus-visible{outline:2px solid var(--or);outline-offset:2px}
 svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .bar{background:var(--or);color:#111;text-align:center;font-weight:900;font-size:11px;letter-spacing:.16em;text-transform:uppercase;padding:10px 14px}
-.bar{overflow:hidden;white-space:nowrap;padding:10px 0}.bar .trk{display:inline-flex;width:max-content;animation:barmq 40s linear infinite;will-change:transform}.bar .g{display:inline-flex;flex:none}.bar .g span{flex:none;padding:0 22px}.bar .g i{font-style:normal;flex:none}.bar:hover .trk{animation-play-state:paused}@keyframes barmq{from{transform:translateX(0)}to{transform:translateX(-50%)}}@media(prefers-reduced-motion:reduce){.bar{white-space:normal;padding:10px 14px}.bar .trk{animation:none;display:block;width:auto}.bar .g{display:block}.bar .g span{display:inline-block;padding:0 4px}.bar .g[aria-hidden]{display:none}}
+.bar{overflow:hidden;white-space:nowrap;padding:10px 0}.bar .trk{display:inline-flex;width:max-content;animation:barmq 40s linear infinite;will-change:transform}.bar .g{display:inline-flex;flex:none}.bar .g span{flex:none;padding:0 22px}.bar .g i{font-style:normal;flex:none}@keyframes barmq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 
 header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--ln);display:flex;align-items:center;justify-content:space-between;padding:10px 12px}
 .ic{width:42px;height:42px;display:grid;place-items:center;position:relative}
@@ -655,8 +655,10 @@ function typeOf(name,cat,lg){
   const LS=LSRE.test(name);
   if(KIDRE.test(name)){const bb=/\bbaby\b/i.test(name),m=name.match(/\b(\d{1,2}\/\d{1,2})\s*$/);return{ver:"Infantil",pr:170,sz:bb?(m?[m[1]]:["3/6","6/9","9/12","12/18"]):["16","18","20","22","24","26","28"]}}
   if(SHORTS_RE.test(name)&&!/\bjacket\b/i.test(name))return{ver:TOPS_RE.test(name)?"Conjunto":"Shorts",pr:100,range:[100,250]};
+  if(/half[\s-]*zip/i.test(name)&&!/\bpants\b|\bjacket\b|windbreaker|windbraker|tracksuit|coat/i.test(name))return{ver:"Jaqueta",pr:250,range:[250,300]}; /* jaqueta de frio com ziper curto */
+  if(/half[\s-]*zip/i.test(name)&&!/\bpants\b|tracksuit|windbreaker|\bsweatshirts?\b/i.test(name))return{ver:"Jaqueta",pr:250,range:[250,300]}; /* jaqueta de frio com ziper curto */
   if(cat==="treino")return{ver:"Corta-Vento",pr:320};
-  if(/windbreaker|jacket|tracksuit|coat|agasalho/i.test(name))return{ver:"Corta-Vento",pr:320};
+  if(/windbreaker|jacket|tracksuit|coat|agasalho|\bpants\b|\bsweatshirts?\b/i.test(name))return{ver:"Corta-Vento",pr:320};
   if(cat==="retro")return{ver:"Retr\u00f4",pr:LS?230:200};
   if(cat==="nba")return{ver:lg||"NBA",pr:lg==="NFL"?250:220};
   if(/\bretro\b|vintage/i.test(name))return{ver:"Retr\u00f4",pr:LS?230:200};
@@ -852,7 +854,7 @@ function standardizedName(p){
 function apply(data){
   const items=list(data).map(toProduct).filter(Boolean);
   buildSubs(items);
-  items.forEach(p=>{p.raw=p.name;p.name=standardizedName(p);p.d=p.raw});
+  items.forEach(p=>{p.raw=p.name;p.name=standardizedName(p);p.d=p.raw;if(!p._t&&!p.tm&&!p.sub){const f=String(p.name).split(" - ")[0].trim();if(f&&f!==p.name&&f.length<40)p.team=f}});
   items.sort((a,b)=>(b.img?1:0)-(a.img?1:0)); /* camisas sem foto ficam por ultimo */
   P.length=0;items.forEach(p=>P.push(p));
   window.__cc={todas:items.length};items.forEach(p=>{window.__cc[p.cat]=(window.__cc[p.cat]||0)+1;if(p._alsoCat&&p._alsoCat!==p.cat)window.__cc[p._alsoCat]=(window.__cc[p._alsoCat]||0)+1});
