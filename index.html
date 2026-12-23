@@ -435,6 +435,22 @@ const NAC=[
   1171211
 ];
 const NACSET=new Set(NAC.map(Number));
+
+/* ==== NOMES, FOTOS E DESCRICOES PERSONALIZADOS ====
+   Use para deixar uma camisa "bonitinha": troca o nome, as fotos e/ou o texto da descricao.
+   A chave e o numero da camisa (o mesmo da lista NAC). Cada linha termina com virgula.
+   Para ativar uma linha de exemplo, apague os dois tracos "//" do comeco dela.
+   O preco e o tipo da camisa NAO mudam. */
+const NOMES={
+  // 1173159:"Palmeiras - 2026/27 | Edição Especial · Verde-azulado",
+};
+const FOTOS={
+  // Primeira foto = capa. Coloque as imagens numa pasta "fotos" ao lado do index.html:
+  // 1173159:["fotos/palmeiras-1.jpg","fotos/palmeiras-2.jpg"],
+};
+const DESCRICOES={
+  // 1173159:"Camisa Palmeiras 2026/27 edição especial, tecido leve e acabamento premium.",
+};
 const IC={menu:"M4 7h16M4 12h16M4 17h16",search:"M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4",bag:"M6 8h12l1 12H5zM9 8a3 3 0 0 1 6 0",chat:"M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z",x:"M6 6l12 12M18 6L6 18"};
 const $=s=>document.querySelector(s);
 function icon(n){return`<svg class="i" viewBox="0 0 24 24"><path d="${IC[n]}"/></svg>`}
@@ -497,7 +513,7 @@ let S,bag=[];
 const price=(p,o,z,x)=>(p.pr!=null?p.pr:(o==="nac"?p.nac:p.int))+(x?30:0),OL={nac:"Pronta entrega",int:"Encomenda",fg:"Frete gr\u00E1tis"};
 function detail(id,h){if(!P.some(x=>x.id===id))return;S={p:P.find(x=>x.id===id),z:null,q:1,v:0,x:false,nm:"",nu:"",o:"int"};drawD();openP("#sheet");$("#sheet").scrollTop=0;if(!h)location.hash="p-"+id}
 function drawD(){if(S.o==="nac")S.x=false;const{p,o,z,q,v,x}=S,t=price(p,o,z,x)*q;
-$("#pd").innerHTML=`<button class="bk" data-bk>\u2190 Voltar para a loja</button><div class="pdl"><div class="ph galmain">${shirt(p,v)}${p.img&&p.img.length>1?`<button class="galnav prev" data-v="${(v+p.img.length-1)%p.img.length}" aria-label="Foto anterior">‹</button><button class="galnav next" data-v="${(v+1)%p.img.length}" aria-label="Próxima foto">›</button>`:""}</div>${p.img&&p.img.length>1?`<div class="sw" aria-label="Miniaturas das fotos">${p.img.map((src,i)=>`<button class="${v===i?"on":""}" data-v="${i}" aria-label="Ver foto ${i+1}" aria-pressed="${v===i}"><img src="${src}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.hidden=true"></button>`).join("")}</div>`:""}<div class="pdd"><h3>Descri\u00E7\u00E3o do produto</h3><p>${p.d}</p></div></div><div class="pdr"><div class="eb">${p.team}</div><h2>${p.name}</h2><div class="big">${p.priceRange?`${money((p.range||[320,450])[0])} – ${money((p.range||[320,450])[1])}`:p.consult?"A consultar":money(price(p,o,z,x))}</div>
+$("#pd").innerHTML=`<button class="bk" data-bk>\u2190 Voltar para a loja</button><div class="pdl"><div class="ph galmain">${shirt(p,v)}${p.img&&p.img.length>1?`<button class="galnav prev" data-v="${(v+p.img.length-1)%p.img.length}" aria-label="Foto anterior">‹</button><button class="galnav next" data-v="${(v+1)%p.img.length}" aria-label="Próxima foto">›</button>`:""}</div>${p.img&&p.img.length>1?`<div class="sw" aria-label="Miniaturas das fotos">${p.img.map((src,i)=>`<button class="${v===i?"on":""}" data-v="${i}" aria-label="Ver foto ${i+1}" aria-pressed="${v===i}"><img src="${src}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.hidden=true"></button>`).join("")}</div>`:""}<div class="pdd"><h3>Descri\u00E7\u00E3o do produto</h3><p>${p.dsc||p.d}</p></div></div><div class="pdr"><div class="eb">${p.team}</div><h2>${p.name}</h2><div class="big">${p.priceRange?`${money((p.range||[320,450])[0])} – ${money((p.range||[320,450])[1])}`:p.consult?"A consultar":money(price(p,o,z,x))}</div>
 ${p.consult?'<p class="nt">O valor exato varia conforme o modelo; consulte pelo WhatsApp.</p>':`<div class="lb">Tipo de envio</div><div class="opts">${["nac","int"].map(k=>{const off=k==="nac"&&!p.nat;return`<button class="opt ${o===k?"on":""}${off?" off":""}"${off?` disabled aria-disabled="true"`:""} data-o="${k}">${k==="nac"?"Pronta entrega":"Encomenda"}<b>${money(price(p,k,null))}</b><small>${off?"Sob consulta":k==="nac"?"4 a 7 dias \u00FAteis":"20 a 30 dias \u00FAteis"}</small></button>`}).join("")}</div>
 `}<div class="lb" style="display:flex;justify-content:space-between;align-items:baseline">${p.consult?"Tamanho (opcional)":"Selecione o tamanho"}<button type="button" class="gl" data-g="${gTab(p)}">Guia de tamanhos</button></div><div class="sz">${(p.sz||["P","M","G","GG","2XG"]).map(s=>`<button class="${z===s?"on":""}" data-z="${s}">${s}</button>`).join("")}</div>
 ${p.consult?"":`<div class="lb">Quantidade</div><div class="qt"><button data-q="-1" aria-label="Diminuir">\u2212</button><span>${q}</span><button data-q="1" aria-label="Aumentar">+</button></div>
@@ -534,7 +550,7 @@ if(!matchMedia("(prefers-reduced-motion:reduce)").matches)setInterval(()=>go((cu
 const GT=[["torcedor","Torcedor"],["jogador","Jogador"],["retro","Retr\u00f4"],["feminina","Feminina"],["infantil","Infantil"],["nba","NBA"]];
 const GM=[["P","1,60 a 1,70 m","60 a 70 kg"],["M","1,70 a 1,80 m","70 a 80 kg"],["G","1,75 a 1,85 m","80 a 90 kg"],["GG","1,80 a 1,90 m","90 a 100 kg"]];
 const GF=[["P","1,50 a 1,60 m","50 a 55 kg"],["M","1,50 a 1,65 m","55 a 65 kg"],["G","1,60 a 1,70 m","65 a 75 kg"],["GG","1,70 a 1,80 m","70 a 80 kg"]];
-const gTab=p=>p.sz?"infantil":(p.ver==="Feminina"||/feminina/i.test(p.name))?"feminina":p.cat==="retro"?"retro":/jogador/i.test(p.name)?"jogador":p.cat==="nba"?"nba":"torcedor";
+const gTab=p=>p.sz?"infantil":(p.ver==="Feminina"||/feminina/i.test(p.sname||p.name))?"feminina":p.cat==="retro"?"retro":/jogador/i.test(p.sname||p.name)?"jogador":p.cat==="nba"?"nba":"torcedor";
 const gRows=a=>a.map(([z,h,w])=>`<div class="gr"><i>${z}</i><span>${h}<small>${w}</small></span></div>`).join("");
 function drawG(t){const keep=$("#gd").scrollTop;$("#gd").innerHTML=`<button class="bk" data-gc>\u2190 Voltar</button><div class="eb">Guia de tamanhos</div><h2>Escolha o tamanho certo</h2>
 <div class="gg"><article class="pg"><h3>Masculino</h3><small>Refer\u00eancia aproximada por altura e peso</small>${gRows(GM)}<p class="n2">Minha refer\u00eancia: 1,78 m, 85 kg, uso tamanho G.</p></article>
@@ -854,7 +870,7 @@ function standardizedName(p){
 function apply(data){
   const items=list(data).map(toProduct).filter(Boolean);
   buildSubs(items);
-  items.forEach(p=>{p.raw=p.name;p.name=standardizedName(p);p.d=p.raw;if(!p._t&&!p.tm&&!p.sub){const f=String(p.name).split(" - ")[0].trim();if(f&&f!==p.name&&f.length<40)p.team=f}});
+  items.forEach(p=>{p.raw=p.name;p.name=standardizedName(p);p.d=p.raw;if(!p._t&&!p.tm&&!p.sub){const f=String(p.name).split(" - ")[0].trim();if(f&&f!==p.name&&f.length<40)p.team=f}p.sname=p.name;const _n=NOMES[p.id],_f=FOTOS[p.id],_d=DESCRICOES[p.id];if(_n)p.name=String(_n);if(_f&&_f.length){p.img=[].concat(_f);p.noimg=false}if(_d)p.dsc=String(_d)});
   items.sort((a,b)=>(b.img?1:0)-(a.img?1:0)); /* camisas sem foto ficam por ultimo */
   P.length=0;items.forEach(p=>P.push(p));
   window.__cc={todas:items.length};items.forEach(p=>{window.__cc[p.cat]=(window.__cc[p.cat]||0)+1;if(p._alsoCat&&p._alsoCat!==p.cat)window.__cc[p._alsoCat]=(window.__cc[p._alsoCat]||0)+1});
