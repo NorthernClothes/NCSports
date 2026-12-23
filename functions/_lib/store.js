@@ -78,6 +78,7 @@ export class D1Store {
             marcada INTEGER NOT NULL DEFAULT 1,
             photos_json TEXT NOT NULL DEFAULT '[]',
             photo_count INTEGER NOT NULL DEFAULT 0,
+            price_cents INTEGER,
             created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL
           )`),
@@ -87,6 +88,8 @@ export class D1Store {
         // URLs (a primeira e a capa, tambem em photo_data_url p/ compat).
         try { await this.db.prepare("ALTER TABLE nc_produtos_manuais ADD COLUMN photos_json TEXT NOT NULL DEFAULT '[]'").run(); } catch (e) { /* coluna ja existe */ }
         try { await this.db.prepare('ALTER TABLE nc_produtos_manuais ADD COLUMN photo_count INTEGER NOT NULL DEFAULT 1').run(); } catch (e) { /* coluna ja existe */ }
+        // Preco proprio opcional da pronta entrega (NULL = preco da tabela).
+        try { await this.db.prepare('ALTER TABLE nc_pronta_entrega ADD COLUMN price_cents INTEGER').run(); } catch (e) { /* coluna ja existe */ }
       })().catch((e) => { schemaReady = null; throw e; });
     }
     return schemaReady;
@@ -289,6 +292,20 @@ export class D1Store {
        ON CONFLICT(product_id) DO UPDATE SET photos_json = ?2, photo_count = ?3, updated_at = ?5
        RETURNING *`,
     ).bind(Number(productId), JSON.stringify(list), list.length, marcadaIfNew ? 1 : 0, ts).first();
+  }
+
+  // Salva/limpa o preco proprio preservando marcacao e fotos. cents null
+  // = voltar ao preco da tabela. O preco fica guardado mesmo desmarcando;
+  // so vale enquanto a camisa estiver marcada (ver _lib/pronta.js).
+  async setProntaPrice(productId, cents, marcadaIfNew = 1) {
+    await this.ensureSchema();
+    const ts = nowIso();
+    return this.db.prepare(
+      `INSERT INTO nc_pronta_entrega (product_id, marcada, photos_json, photo_count, price_cents, created_at, updated_at)
+       VALUES (?1, ?3, '[]', 0, ?2, ?4, ?4)
+       ON CONFLICT(product_id) DO UPDATE SET price_cents = ?2, updated_at = ?4
+       RETURNING *`,
+    ).bind(Number(productId), cents == null ? null : Number(cents), marcadaIfNew ? 1 : 0, ts).first();
   }
 
   async listOrders(filter) {

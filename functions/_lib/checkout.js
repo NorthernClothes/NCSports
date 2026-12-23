@@ -3,7 +3,7 @@
 import { PRECOS, productRule, calculateTotals, providerItems } from './regras.js';
 import { createStore, hasDatabase } from './store.js';
 import { MANUAL_ID_BASE, MAX_PHOTOS, decodePhotoDataUrl, manualPhotos, manualProductRule, publicManualProduct } from './produtos.js';
-import { loadProntaState, prontaPhotos, publicProntaEntrega } from './pronta.js';
+import { loadProntaState, prontaOwnPrice, prontaPhotos, publicProntaEntrega } from './pronta.js';
 import { randomHex, sha256Hex } from './crypto.js';
 
 export function configFromEnv(env = {}) {
@@ -516,10 +516,16 @@ export async function handleCreateOrder(req, deps = makeDeps()) {
       if (!supplierCatalog.has(id)) throw new HttpError('Uma camisa da sacola nao foi encontrada. Atualize a pagina.', 422, 'produto');
       rule = productRule(supplierCatalog.get(id));
       // Pronta entrega vale pela lista base + ajustes do painel (mesma
-      // fonte da vitrine), nao so pela lista fixa de precos.
+      // fonte da vitrine), nao so pela lista fixa de precos. Preco
+      // proprio do painel, se houver, substitui o da tabela so na
+      // pronta entrega; na encomenda vale sempre o preco da tabela.
       if (rule && shipping === 'nac') {
         if (!prontaState) prontaState = await loadProntaState(store);
         rule.pronta_entrega = prontaState.ids.has(id);
+        if (rule.pronta_entrega) {
+          const own = prontaOwnPrice(prontaState.byId.get(id));
+          if (own != null) rule.price_cents = own;
+        }
       }
     }
     if (!rule) throw new HttpError('Uma camisa da sacola nao esta disponivel para compra online.', 422, 'produto_indisponivel');

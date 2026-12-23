@@ -9,7 +9,7 @@
 // nao apaga a marcacao (fica no D1); se o id sumir do JSON, a marcacao fica
 // dormente e volta se o id voltar.
 import { PRECOS, productRule } from './regras.js';
-import { MANUAL_ID_BASE, MAX_PHOTOS } from './produtos.js';
+import { MANUAL_ID_BASE, MAX_PHOTOS, parsePriceCents } from './produtos.js';
 
 export const BASE_PRONTA_IDS = (PRECOS.pronta_entrega_ids || []).map(Number).filter((id) => id > 0);
 const BASE_SET = new Set(BASE_PRONTA_IDS);
@@ -26,6 +26,32 @@ export function prontaPhotos(row) {
     }
   } catch (e) { /* sem fotos proprias */ }
   return [];
+}
+
+// Preco proprio opcional (centavos) de uma linha de ajuste. So vale
+// enquanto a camisa estiver marcada em pronta entrega: desmarcar volta
+// ao preco da tabela (inclusive na encomenda) e remarcar restaura o
+// preco proprio, igual as fotos proprias. Faixa sa: R$ 10 a R$ 2.000.
+export const OWN_PRICE_MIN_CENTS = 1000;
+export const OWN_PRICE_MAX_CENTS = 200000;
+
+export function prontaOwnPrice(row) {
+  const cents = row && row.price_cents != null ? Number(row.price_cents) : null;
+  return Number.isInteger(cents) && cents >= OWN_PRICE_MIN_CENTS && cents <= OWN_PRICE_MAX_CENTS
+    ? cents : null;
+}
+
+// Le o campo "Preco proprio (R$)" do painel. Aceita 179,90 / 179.90 /
+// 1.179,90. Retorna { cents } ou { error } com mensagem clara.
+export function parseOwnPrice(value) {
+  const cents = parsePriceCents(value);
+  if (cents == null) {
+    return { error: 'Preco invalido. Digite so o valor, ex.: 179,90.' };
+  }
+  if (cents < OWN_PRICE_MIN_CENTS || cents > OWN_PRICE_MAX_CENTS) {
+    return { error: 'Preco fora da faixa: use um valor entre R$ 10,00 e R$ 2.000,00.' };
+  }
+  return { cents };
 }
 
 // Ids finais de pronta entrega: base + ajustes do painel.
@@ -56,18 +82,22 @@ export async function loadProntaState(store) {
   return { ids, overrides, byId };
 }
 
-// Resposta publica de /api/pronta-entrega: so ids e URLs de foto propria.
+// Resposta publica de /api/pronta-entrega: so ids, URLs de foto propria
+// e precos proprios (centavos) das camisas marcadas que tem um.
 export function publicProntaEntrega(state) {
   const ids = [...state.ids].sort((a, b) => a - b);
   const photos = {};
+  const prices = {};
   for (const id of ids) {
     const row = state.byId.get(id);
+    const own = prontaOwnPrice(row);
+    if (own != null) prices[String(id)] = own;
     const count = prontaPhotos(row).length;
     if (!count) continue;
     const base = '/api/pronta-foto?id=' + id + '&v=' + encodeURIComponent(row.updated_at || '');
     photos[String(id)] = Array.from({ length: count }, (_, i) => (i === 0 ? base : base + '&n=' + (i + 1)));
   }
-  return { ok: true, ids, photos };
+  return { ok: true, ids, photos, prices };
 }
 
 // ---- Busca no catalogo do fornecedor (painel) ----
@@ -131,6 +161,8 @@ export function prontaListItem(id, catalogRow, overrideRow) {
     thumb: catalogRow ? catalogThumb(catalogRow) : '',
     in_catalog: !!catalogRow,
     own_photos: prontaPhotos(overrideRow).length,
+    price_cents: rule ? rule.price_cents : null,
+    own_price_cents: prontaOwnPrice(overrideRow),
     base: isBasePronta(id),
   };
 }

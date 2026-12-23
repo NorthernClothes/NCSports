@@ -5,8 +5,8 @@
 import { configFromEnv, cleanText, moneyBrl, ipHash, formatDocument, loadCatalog } from './checkout.js';
 import { createStore } from './store.js';
 import { MANUAL_CATEGORIES, MANUAL_ID_BASE, collectPhotos, manualPhotos, parseSizes, validateManualProduct } from './produtos.js';
-import { isBasePronta, loadProntaState, prontaListItem, prontaPhotos, searchCatalog } from './pronta.js';
-import { productRule } from './regras.js';
+import { isBasePronta, loadProntaState, parseOwnPrice, prontaListItem, prontaPhotos, searchCatalog } from './pronta.js';
+import { PRECOS, productRule } from './regras.js';
 import { b64urlToText, hmacB64url, randomHex, safeEqual, scryptHex, textToB64url } from './crypto.js';
 
 const COOKIE = 'nc_admin';
@@ -81,7 +81,7 @@ a{color:#e8832f}.wrap{max-width:1100px;margin:auto}.card{background:#151515;bord
 input,select,textarea,button{font:inherit;border-radius:8px;padding:11px 13px}input,select,textarea{background:#0d0d0d;color:#f3f1ed;border:1px solid #3a3a3a;width:100%;box-sizing:border-box}textarea{min-height:84px;resize:vertical}label{display:block}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.check{display:flex;gap:9px;align-items:center}.check input{width:20px;height:20px;accent-color:#e8832f}.thumb{width:76px;height:76px;object-fit:cover;border-radius:10px;background:#222}.fotos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:6px 0 14px}.foto-slot{border:1px solid #2b2b2b;border-radius:12px;padding:12px;background:#101010}.foto-slot .thumb{width:100%;height:130px;margin-bottom:8px}.foto-slot .vazia{display:flex;align-items:center;justify-content:center;color:#777;font-size:13px}.danger{background:#3a1717;color:#ffb4a8;border:1px solid #74302a}.ghost{background:#242424;color:#f3f1ed;border:1px solid #3a3a3a}
 button{background:#e8832f;color:#111;border:0;font-weight:800;cursor:pointer}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid #2b2b2b;vertical-align:top}
 .mut{color:#9b9b9b}.badge{display:inline-block;padding:3px 8px;border-radius:99px;background:#2b2b2b}.paid{background:#173d22}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.plist{display:grid;gap:10px}.prow{display:flex;gap:12px;align-items:center;border:1px solid #2b2b2b;border-radius:12px;padding:10px;background:#101010}.prow .thumb{width:64px;height:64px;flex:none}.prow .info{flex:1;min-width:0}.prow .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.searchrow{display:flex;gap:10px}.searchrow input{flex:1}.warn{background:#3a2c17;color:#ffd9a8}
+.plist{display:grid;gap:10px}.prow{display:flex;gap:12px;align-items:center;border:1px solid #2b2b2b;border-radius:12px;padding:10px;background:#101010}.prow .thumb{width:64px;height:64px;flex:none}.prow .info{flex:1;min-width:0}.prow .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.searchrow{display:flex;gap:10px}.searchrow input{flex:1}.warn{background:#3a2c17;color:#ffd9a8}.priceform{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:8px}.priceform label{font-size:13px;color:#9b9b9b}.priceform input{width:130px}.priceform .pix{font-size:13px;color:#9b9b9b;padding-bottom:12px}
 @media(max-width:760px){body{padding:14px}th:nth-child(3),td:nth-child(3){display:none}.prow{align-items:flex-start}.prow .acts{flex-direction:column;align-items:stretch}}
 </style></head><body><main class="wrap">
 <h1>Pedidos NC Sports</h1>
@@ -325,15 +325,38 @@ function prontaSection({ state, catalog, catalogError, busca, search, editingPho
     item.in_catalog ? '' : '<span class="badge warn">Não está no catálogo atual</span>',
     item.consult ? '<span class="badge warn">Valor a consultar</span>' : '',
     item.own_photos ? `<span class="badge paid">${item.own_photos} foto(s) própria(s)</span>` : '',
+    item.own_price_cents != null ? `<span class="badge paid">Preço próprio: ${esc(moneyBrl(item.own_price_cents))}</span>` : '',
   ].filter(Boolean).join(' ');
 
   const currentIds = [...state.ids];
   const current = currentIds.map((id) =>
     prontaListItem(id, catalog ? catalog.get(id) : null, state.byId.get(id)));
+  const pixPct = Number(PRECOS.pix_desconto_percentual ?? 5);
+  const pixOf = (cents) => Math.round(Number(cents) * (100 - pixPct) / 100);
+  const priceFormHtml = (item) => {
+    const vigente = item.own_price_cents != null ? item.own_price_cents : item.price_cents;
+    const vigenteHtml = vigente != null
+      ? `Preço atual: <strong>${esc(moneyBrl(vigente))}</strong> no cartão · ${esc(moneyBrl(pixOf(vigente)))} no Pix${item.own_price_cents != null ? ' (preço próprio)' : ' (preço da tabela)'}`
+      : 'Preço atual: — (camisa fora do catálogo atual)';
+    return `<div class="mut" style="margin-top:6px">${vigenteHtml}</div>
+      <form method="post" action="/admin#pronta-catalogo" class="priceform">
+        <input type="hidden" name="acao" value="pronta_preco_salvar">
+        <input type="hidden" name="csrf" value="${esc(csrf)}">
+        <input type="hidden" name="produto_id" value="${item.id}">
+        <input type="hidden" name="busca" value="${esc(busca)}">
+        <label>Preço próprio (R$)<br><input name="preco_proprio" inputmode="decimal" autocomplete="off"
+          value="${item.own_price_cents != null ? esc(priceInput(item.own_price_cents)) : ''}"
+          placeholder="${item.price_cents != null ? esc(priceInput(item.price_cents)) : '179,90'}"
+          data-pix-preview="pix-previa-${item.id}"></label>
+        <span class="pix" id="pix-previa-${item.id}">${item.own_price_cents != null ? 'No Pix: ' + esc(moneyBrl(pixOf(item.own_price_cents))) : ''}</span>
+        <button type="submit">Salvar preço</button>
+        ${item.own_price_cents != null ? `<button class="ghost" type="submit" name="limpar" value="1">Voltar ao preço da tabela</button>` : ''}
+      </form>`;
+  };
   const currentHtml = current.length ? `<div class="plist">${current.map((item) => `
     <div class="prow">
       ${thumbHtml(item)}
-      <div class="info"><strong>${esc(item.name || ('Camisa nº ' + item.id))}</strong><br>${metaHtml(item)}<br>${badgesHtml(item)}</div>
+      <div class="info"><strong>${esc(item.name || ('Camisa nº ' + item.id))}</strong><br>${metaHtml(item)}<br>${badgesHtml(item)}${priceFormHtml(item)}</div>
       <div class="acts">
         <a href="/admin?pronta_fotos=${item.id}${busca ? '&busca=' + encodeURIComponent(busca) : ''}#pronta-catalogo">Fotos próprias</a>
         <form method="post" action="/admin#pronta-catalogo">
@@ -388,7 +411,7 @@ function prontaSection({ state, catalog, catalogError, busca, search, editingPho
       searchHtml = `<p class="mut">Nenhuma camisa encontrada para “${esc(busca)}”. Confira o nome ou busque pelo número da camisa.</p>`;
     } else {
       const rows = search.results.map((r) => {
-        const item = { ...r, in_catalog: true, own_photos: prontaPhotos(state.byId.get(r.id)).length };
+        const item = { ...r, in_catalog: true, own_photos: prontaPhotos(state.byId.get(r.id)).length, own_price_cents: state.ids.has(r.id) ? (state.byId.get(r.id) || {}).price_cents ?? null : null };
         const marcada = state.ids.has(r.id);
         let action;
         if (r.consult) {
@@ -425,6 +448,7 @@ function prontaSection({ state, catalog, catalogError, busca, search, editingPho
   return `<section class="card" id="pronta-catalogo">
     <h2>Pronta entrega do catálogo</h2>
     <p class="mut">Camisa que <strong>já está no site</strong> e você tem em estoque: busque aqui e marque pronta entrega. Vale na hora para a vitrine e para o pagamento, sem editar código e sem duplicar a camisa — é o mesmo produto do catálogo. Atualizar o JSON pelo seu app não apaga a marcação.</p>
+    <p class="mut"><strong>Preço próprio:</strong> se uma camisa marcada vale um valor fora da tabela, digite em “Preço próprio (R$)” e salve — vale na vitrine e no pagamento, com Pix e parcelamento normais. O preço próprio só vale enquanto a camisa estiver em pronta entrega: se tirar da pronta entrega, ela volta ao preço da tabela (inclusive na encomenda); se marcar de novo, o preço próprio volta junto.</p>
     <form method="get" action="/admin#pronta-catalogo" class="searchrow">
       <input name="busca" value="${esc(busca)}" placeholder="Buscar por nome, time ou número da camisa" autocomplete="off">
       <button type="submit">Buscar</button>
@@ -434,7 +458,24 @@ function prontaSection({ state, catalog, catalogError, busca, search, editingPho
     <h3>Em pronta entrega agora (${current.length})</h3>
     ${catalogError ? '<p class="mut">Catálogo indisponível agora: nomes e fotos podem não aparecer, mas as marcações continuam valendo.</p>' : ''}
     ${currentHtml}
-  </section>`;
+  </section>
+  <script>
+  (function(){
+    var pct=${pixPct};
+    document.querySelectorAll('[data-pix-preview]').forEach(function(input){
+      var out=document.getElementById(input.getAttribute('data-pix-preview'));
+      if(!out)return;
+      input.addEventListener('input',function(){
+        var t=input.value.trim().replace(/R\$\s*/gi,'').replace(/\s+/g,'');
+        if(t.indexOf(',')>=0)t=t.replace(/\./g,'').replace(',','.');
+        var v=Number(t);
+        out.textContent=(isFinite(v)&&v>0)
+          ? 'No Pix: R$ '+(Math.round(v*(100-pct))/100).toFixed(2).replace('.',',')
+          : '';
+      });
+    });
+  })();
+  </script>`;
 }
 
 export async function handleAdmin(req, deps = {}) {
@@ -479,7 +520,7 @@ export async function handleAdmin(req, deps = {}) {
         await store.updateOrder(orderNsu, { operational_status: op });
         message = 'Status atualizado.';
       }
-    } else if (['pronta_marcar', 'pronta_tirar', 'pronta_fotos_salvar'].includes(form.acao) && session && store) {
+    } else if (['pronta_marcar', 'pronta_tirar', 'pronta_fotos_salvar', 'pronta_preco_salvar'].includes(form.acao) && session && store) {
       if (!(await csrfOk(cfg, session, form.csrf))) {
         return htmlResponse(page('<p class="card">Sessao expirada. Volte e tente de novo.</p>'), 403);
       }
@@ -491,6 +532,35 @@ export async function handleAdmin(req, deps = {}) {
         } else if (form.acao === 'pronta_tirar') {
           await store.setProntaMarcada(id, false);
           message = 'Camisa tirada da pronta entrega. Ela continua no catalogo como encomenda.';
+        } else if (form.acao === 'pronta_preco_salvar') {
+          const state = await loadProntaState(store);
+          if (!state.ids.has(id)) {
+            message = 'Marque a camisa como pronta entrega antes de definir o preco proprio.';
+          } else if (form.limpar === '1') {
+            await store.setProntaPrice(id, null, isBasePronta(id) ? 1 : 0);
+            message = 'Preco proprio removido. A camisa voltou ao preco da tabela.';
+          } else if (!String(form.preco_proprio || '').trim()) {
+            message = 'Digite o preco proprio (ex.: 179,90) ou use "Voltar ao preco da tabela".';
+          } else {
+            const parsed = parseOwnPrice(form.preco_proprio);
+            if (parsed.error) {
+              message = parsed.error;
+            } else {
+              let catalog = deps.catalog || null;
+              if (!catalog) {
+                try { catalog = await loadCatalog(cfg, deps.fetchFn || fetch); } catch (e) { catalog = null; }
+              }
+              const row = catalog ? catalog.get(id) : null;
+              const rule = row ? productRule(row) : null;
+              if (!catalog) message = 'Nao consegui carregar o catalogo agora. Tente de novo em instantes.';
+              else if (!rule) message = 'Camisa nao encontrada no catalogo atual.';
+              else if (rule.consult) message = 'Camisa com valor a consultar nao entra no pagamento direto.';
+              else {
+                await store.setProntaPrice(id, parsed.cents, isBasePronta(id) ? 1 : 0);
+                message = 'Preco proprio salvo: ' + moneyBrl(parsed.cents) + ' no cartao. Ja vale na vitrine e no pagamento.';
+              }
+            }
+          }
         } else if (form.acao === 'pronta_marcar') {
           let catalog = deps.catalog || null;
           if (!catalog) {
