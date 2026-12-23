@@ -181,6 +181,37 @@ export function sanitizeProviderResponse(response) {
   return out;
 }
 
+export function validDocument(value) {
+  const d = digits(value);
+  if (/^(\d)\1+$/.test(d)) return false;
+  if (d.length === 11) {
+    for (let pos = 9; pos < 11; pos++) {
+      let sum = 0;
+      for (let i = 0; i < pos; i++) sum += Number(d[i]) * (pos + 1 - i);
+      let check = (sum * 10) % 11;
+      if (check === 10) check = 0;
+      if (check !== Number(d[pos])) return false;
+    }
+    return true;
+  }
+  if (d.length === 14) {
+    const calc = (len) => {
+      let sum = 0; let weight = len - 7;
+      for (let i = 0; i < len; i++) { sum += Number(d[i]) * weight--; if (weight < 2) weight = 9; }
+      const rest = sum % 11;
+      return rest < 2 ? 0 : 11 - rest;
+    };
+    return calc(12) === Number(d[12]) && calc(13) === Number(d[13]);
+  }
+  return false;
+}
+export function formatDocument(value) {
+  const d = digits(value);
+  if (d.length === 11) return d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+  if (d.length === 14) return d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
+  return d;
+}
+
 // ---- E-mail opcional via Resend (nunca trava o pagamento) ----
 export function orderEmailBody(order, merchant) {
   const items = Array.isArray(order.items_json) ? order.items_json : JSON.parse(order.items_json || '[]');
@@ -188,7 +219,7 @@ export function orderEmailBody(order, merchant) {
   lines.push(merchant ? 'Novo pedido pago no site NC Sports.' : 'Recebemos o pagamento do seu pedido na NC Sports.');
   lines.push('', 'Pedido: ' + order.order_nsu);
   if (merchant) {
-    lines.push('Cliente: ' + order.customer_name, 'E-mail: ' + order.customer_email, 'WhatsApp: ' + order.customer_phone);
+    lines.push('Cliente: ' + order.customer_name, 'CPF/CNPJ: ' + formatDocument(order.customer_document || ''), 'E-mail: ' + order.customer_email, 'WhatsApp: ' + order.customer_phone);
     lines.push('Endereco: ' + order.street + ', ' + order.number + (order.complement ? ' - ' + order.complement : '') +
       ' - ' + order.neighborhood + ' - ' + order.city + '/' + order.state + ' - CEP ' + order.cep);
   }
@@ -277,6 +308,13 @@ export function publicOrder(order) {
       personalization: item.personalization && item.personalization.enabled
         ? { name: item.personalization.name, number: item.personalization.number } : null,
     })),
+    customer_name: order.customer_name,
+    customer_phone: order.customer_phone,
+    address: {
+      cep: order.cep, street: order.street, number: order.number,
+      complement: order.complement || '', neighborhood: order.neighborhood,
+      city: order.city, state: order.state,
+    },
     created_at: order.created_at,
     paid_at: order.paid_at || null,
   };
@@ -340,6 +378,7 @@ export async function handleCreateOrder(req, deps = makeDeps()) {
   const email = cleanText(customer.email, 190).toLowerCase();
   let phoneDigits = digits(customer.phone || customer.whatsapp);
   if (phoneDigits.length === 10 || phoneDigits.length === 11) phoneDigits = '55' + phoneDigits;
+  const documentDigits = digits(customer.document || customer.cpf || customer.cnpj);
   const cep = digits(address.cep);
   const street = cleanText(address.street, 190);
   const number = cleanText(address.number, 30);
@@ -352,6 +391,7 @@ export async function handleCreateOrder(req, deps = makeDeps()) {
   if (name.length < 3) throw new HttpError('Informe seu nome completo.', 422, 'nome');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError('Informe um e-mail valido.', 422, 'email');
   if (!/^55\d{10,11}$/.test(phoneDigits)) throw new HttpError('Informe um WhatsApp valido com DDD.', 422, 'whatsapp');
+  if (!validDocument(documentDigits)) throw new HttpError('Informe um CPF ou CNPJ valido para o envio.', 422, 'cpf');
   if (!/^\d{8}$/.test(cep)) throw new HttpError('Informe um CEP valido com 8 numeros.', 422, 'cep');
   if (!street || !number || !neighborhood || !city) throw new HttpError('Complete o endereco de entrega.', 422, 'endereco');
   if (!UFS.includes(state)) throw new HttpError('Informe a UF do endereco.', 422, 'uf');
@@ -409,7 +449,7 @@ export async function handleCreateOrder(req, deps = makeDeps()) {
   const chargeTotal = testMode ? 100 : totals.total_cents;
 
   const orderFields = {
-    customer_name: name, customer_email: email, customer_phone: phoneDigits,
+    customer_name: name, customer_email: email, customer_phone: phoneDigits, customer_document: documentDigits,
     cep, street, number, complement, neighborhood, city, state,
     items_json: items,
     shirts_subtotal_cents: totals.shirts_subtotal_cents,

@@ -24,7 +24,7 @@ h1{font-size:34px;line-height:1.1;margin:14px 0}.mut{color:var(--mut)}.ok{color:
     <p id="mensagem" class="mut">Aguarde alguns segundos.</p>
     <div id="detalhes"></div>
     <p>
-      <a class="btn" href="https://api.whatsapp.com/send?phone=5538984172262&amp;text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20NC%20Sports%20sobre%20meu%20pedido." target="_blank" rel="noopener">Chamar no WhatsApp</a>
+      <a class="btn" id="whats" href="https://api.whatsapp.com/send?phone=5538984172262&amp;text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20NC%20Sports%20sobre%20meu%20pedido." target="_blank" rel="noopener">Enviar pedido no WhatsApp</a>
       <a class="btn o" href="/">Voltar para a loja</a>
     </p>
   </section>
@@ -38,6 +38,7 @@ h1{font-size:34px;line-height:1.1;margin:14px 0}.mut{color:var(--mut)}.ok{color:
   const titulo = document.getElementById('titulo');
   const mensagem = document.getElementById('mensagem');
   const detalhes = document.getElementById('detalhes');
+  const whats = document.getElementById('whats');
   const money = cents => (cents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let tries = 0;
@@ -59,6 +60,29 @@ h1{font-size:34px;line-height:1.1;margin:14px 0}.mut{color:var(--mut)}.ok{color:
       (items ? '<ul>' + items + '</ul>' : '') +
       '<p class="total">Total: ' + money(order.total_cents) + '</p>' +
       (order.paid_amount_cents != null ? '<p class="mut">Valor pago: ' + money(order.paid_amount_cents) + '</p>' : '');
+    const linhas = [
+      'Olá! Acabei de ' + (paid ? 'pagar' : 'fazer') + ' um pedido no site da NC Sports.',
+      '',
+      'Pedido: ' + order.order_nsu,
+      'Nome: ' + (order.customer_name || ''),
+      'WhatsApp: ' + (order.customer_phone || ''),
+      '',
+      'Itens:'
+    ];
+    (order.items || []).forEach(item => {
+      const pers = item.personalization ? ' — Personalização ' + item.personalization.name + ' nº ' + item.personalization.number : '';
+      const envio = item.shipping === 'nac' ? 'Pronta entrega (4 a 7 dias úteis)' : 'Encomenda (20 a 30 dias úteis)';
+      linhas.push('- ' + item.quantity + 'x ' + item.name + ' — Tam. ' + item.size + ' — ' + envio + pers);
+    });
+    linhas.push('', 'Total: ' + money(order.total_cents));
+    if (order.paid_amount_cents != null) linhas.push('Valor pago: ' + money(order.paid_amount_cents));
+    if (order.address) {
+      const a = order.address;
+      linhas.push('', 'Entrega:', a.street + ', ' + a.number + (a.complement ? ' - ' + a.complement : ''),
+        a.neighborhood + ' — ' + a.city + '/' + a.state + ' — CEP ' + a.cep);
+    }
+    whats.href = 'https://api.whatsapp.com/send?phone=5538984172262&text=' + encodeURIComponent(linhas.join('\n'));
+    whats.textContent = paid ? 'Enviar pedido pago no WhatsApp' : 'Enviar pedido no WhatsApp';
     return paid;
   }
 

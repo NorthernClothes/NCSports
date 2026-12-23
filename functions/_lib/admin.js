@@ -2,7 +2,7 @@
 // Senha somente em segredo do Pages: ADMIN_PASSWORD_HASH (scrypt
 // "saltHex:hashHex") ou ADMIN_PASSWORD. Sessao: cookie assinado HMAC com
 // ADMIN_SESSION_SECRET. Formularios protegidos por token CSRF.
-import { configFromEnv, cleanText, moneyBrl, ipHash } from './checkout.js';
+import { configFromEnv, cleanText, moneyBrl, ipHash, formatDocument } from './checkout.js';
 import { createStore } from './store.js';
 import { b64urlToText, hmacB64url, randomHex, safeEqual, scryptHex, textToB64url } from './crypto.js';
 
@@ -184,7 +184,7 @@ export async function handleAdmin(req, deps = {}) {
       <p><span class="badge ${selected.status === 'paid' ? 'paid' : ''}">${esc(STATUS_LABEL[selected.status] || selected.status)}</span>
       <strong>${esc(moneyBrl(selected.total_cents))}</strong>
       ${selected.paid_amount_cents != null ? ' · pago ' + esc(moneyBrl(selected.paid_amount_cents)) : ''}</p>
-      <p>${esc(selected.customer_name)}<br>${esc(selected.customer_email)}<br>WhatsApp: ${esc(selected.customer_phone)}</p>
+      <p>${esc(selected.customer_name)}<br>CPF/CNPJ: ${esc(formatDocument(selected.customer_document || ''))}<br>${esc(selected.customer_email)}<br>WhatsApp: ${esc(selected.customer_phone)}</p>
       <p>${esc(selected.street)}, ${esc(selected.number)}${selected.complement ? ' - ' + esc(selected.complement) : ''}<br>
       ${esc(selected.neighborhood)} — ${esc(selected.city)}/${esc(selected.state)} — CEP ${esc(selected.cep)}</p>
       <ul>${items.map((item) => `<li>${esc(item.quantity)}x ${esc(item.name)} — Tam. ${esc(item.size)} — ${item.shipping === 'nac' ? 'Pronta entrega' : 'Encomenda'}${item.personalization && item.personalization.enabled ? ' — Personalizacao ' + esc(item.personalization.name) + ' nº ' + esc(item.personalization.number) : ''}</li>`).join('')}</ul>

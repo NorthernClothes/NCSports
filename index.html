@@ -613,7 +613,7 @@ if(d.a==="add"){bag.push({p,o,z,q,x,nm:nm.trim(),nu});count();drawBag();openP("#
 if(d.a==="buy"){bag.push({p,o,z,q,x,nm:nm.trim(),nu});count();drawBag();openP("#bag")}});
 function count(){const n=bag.reduce((s,i)=>s+i.q,0),c=$("#cn");c.textContent=n;c.style.display=n?"grid":"none"}
 let cust="";
-const checkoutState={name:"",email:"",phone:"",cep:"",street:"",number:"",complement:"",neighborhood:"",city:"",state:"",accepted:false,requestId:"",bagSignature:"",status:null,statusLoading:false,submitting:false,error:""};
+const checkoutState={name:"",email:"",phone:"",document:"",cep:"",street:"",number:"",complement:"",neighborhood:"",city:"",state:"",accepted:false,requestId:"",bagSignature:"",status:null,statusLoading:false,submitting:false,error:""};
 function bagTotals(){
   const shirtCount=bag.reduce((sum,i)=>sum+i.q,0);
   const shirtsSubtotal=bag.reduce((sum,i)=>sum+price(i.p,i.o,i.z,false)*i.q,0);
@@ -668,6 +668,7 @@ function drawBag(){
     ${checkoutField("co-name","Nome completo",st.name,'autocomplete="name" required',"full")}
     ${checkoutField("co-email","E-mail",st.email,'type="email" autocomplete="email" inputmode="email" required',"full")}
     ${checkoutField("co-phone","WhatsApp com DDD",st.phone,'type="tel" autocomplete="tel" inputmode="tel" placeholder="(38) 99999-9999" required',"full")}
+    ${checkoutField("co-document","CPF ou CNPJ (para o envio)",st.document,'autocomplete="off" inputmode="numeric" maxlength="18" placeholder="000.000.000-00" required',"full")}
     ${checkoutField("co-cep","CEP",st.cep,'autocomplete="postal-code" inputmode="numeric" maxlength="9" placeholder="39400-000" required')}
     <label>UF<select class="in" id="co-state" autocomplete="address-level1" required><option value="">Selecione</option>${ufs.map(uf=>`<option value="${uf}"${st.state===uf?" selected":""}>${uf}</option>`).join("")}</select></label>
     ${checkoutField("co-street","Rua / Avenida",st.street,'autocomplete="street-address" required',"full")}
@@ -699,19 +700,21 @@ function orderUrl(){
 }
 function syncCheckoutForm(){
   const get=id=>{const el=document.getElementById(id);return el?el.value.trim():""};
-  checkoutState.name=get("co-name");checkoutState.email=get("co-email");checkoutState.phone=get("co-phone");
+  checkoutState.name=get("co-name");checkoutState.email=get("co-email");checkoutState.phone=get("co-phone");checkoutState.document=get("co-document");
   checkoutState.cep=get("co-cep");checkoutState.street=get("co-street");checkoutState.number=get("co-number");
   checkoutState.complement=get("co-complement");checkoutState.neighborhood=get("co-neighborhood");
   checkoutState.city=get("co-city");checkoutState.state=get("co-state");
   const accepted=document.getElementById("co-accepted");checkoutState.accepted=!!(accepted&&accepted.checked);
   cust=checkoutState.name;
 }
+function validDocument(v){const d=String(v||"").replace(/\D/g,"");if(/^(\d)\1+$/.test(d))return false;if(d.length===11){for(let pos=9;pos<11;pos++){let sum=0;for(let i=0;i<pos;i++)sum+=+d[i]*(pos+1-i);let check=(sum*10)%11;if(check===10)check=0;if(check!==+d[pos])return false}return true}if(d.length===14){const calc=len=>{let sum=0,weight=len-7;for(let i=0;i<len;i++){sum+=+d[i]*weight--;if(weight<2)weight=9}const rest=sum%11;return rest<2?0:11-rest};return calc(12)===+d[12]&&calc(13)===+d[13]}return false}
 function validateCheckout(){
   syncCheckoutForm();
   const st=checkoutState,digits=v=>String(v).replace(/\D/g,"");
   if(st.name.length<3)return"Informe seu nome completo.";
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(st.email))return"Informe um e-mail válido.";
   if(![10,11,12,13].includes(digits(st.phone).length))return"Informe um WhatsApp válido com DDD.";
+  if(!validDocument(st.document))return"Informe um CPF ou CNPJ válido para o envio.";
   if(digits(st.cep).length!==8)return"Informe um CEP válido com 8 números.";
   if(!st.street||!st.number||!st.neighborhood||!st.city||!st.state)return"Complete o endereço de entrega.";
   if(!st.accepted)return"Confirme que entendeu a confirmação de disponibilidade, troca ou reembolso integral.";
@@ -730,7 +733,7 @@ async function submitCheckout(){
       body:JSON.stringify({
         request_id:ensureRequestId(),
         availability_accepted:true,
-        customer:{name:st.name,email:st.email,phone:st.phone},
+        customer:{name:st.name,email:st.email,phone:st.phone,document:st.document},
         address:{cep:st.cep,street:st.street,number:st.number,complement:st.complement,neighborhood:st.neighborhood,city:st.city,state:st.state},
         items:bag.map(i=>({id:i.p.id,shipping:i.o,size:i.z,quantity:i.q,personalization:{enabled:!!i.x,name:i.x?i.nm:"",number:i.x?i.nu:""}}))
       })

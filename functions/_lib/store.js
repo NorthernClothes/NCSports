@@ -19,6 +19,7 @@ export class D1Store {
             customer_name TEXT NOT NULL,
             customer_email TEXT NOT NULL,
             customer_phone TEXT NOT NULL,
+            customer_document TEXT NOT NULL DEFAULT '',
             cep TEXT NOT NULL, street TEXT NOT NULL, number TEXT NOT NULL,
             complement TEXT NOT NULL DEFAULT '', neighborhood TEXT NOT NULL,
             city TEXT NOT NULL, state TEXT NOT NULL,
@@ -53,6 +54,7 @@ export class D1Store {
             ip_hash TEXT PRIMARY KEY, window_start INTEGER NOT NULL, attempts INTEGER NOT NULL
           )`),
         ]);
+        try { await this.db.prepare("ALTER TABLE nc_pedidos ADD COLUMN customer_document TEXT NOT NULL DEFAULT ''").run(); } catch (e) { /* coluna ja existe */ }
       })().catch((e) => { schemaReady = null; throw e; });
     }
     return schemaReady;
@@ -87,14 +89,14 @@ export class D1Store {
     return this.db.prepare(
       `INSERT INTO nc_pedidos (
         order_nsu, request_id, status, operational_status,
-        customer_name, customer_email, customer_phone,
+        customer_name, customer_email, customer_phone, customer_document,
         cep, street, number, complement, neighborhood, city, state,
         items_json, shirts_subtotal_cents, progressive_discount_cents,
         personalization_cents, total_cents, charge_total_cents, pix_total_cents,
         created_at, updated_at
-      ) VALUES (?1,?2,'awaiting_payment','novo',?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21)
+      ) VALUES (?1,?2,'awaiting_payment','novo',?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22)
       RETURNING *`,
-    ).bind(o.order_nsu, o.request_id, o.customer_name, o.customer_email, o.customer_phone,
+    ).bind(o.order_nsu, o.request_id, o.customer_name, o.customer_email, o.customer_phone, o.customer_document || '',
       o.cep, o.street, o.number, o.complement, o.neighborhood, o.city, o.state,
       JSON.stringify(o.items), o.shirts_subtotal_cents, o.progressive_discount_cents,
       o.personalization_cents, o.total_cents, o.charge_total_cents, o.pix_total_cents, ts, ts).first();
@@ -102,7 +104,7 @@ export class D1Store {
 
   async updateOrder(orderNsu, fields) {
     await this.ensureSchema();
-    const allowed = ['customer_name', 'customer_email', 'customer_phone', 'cep', 'street', 'number',
+    const allowed = ['customer_name', 'customer_email', 'customer_phone', 'customer_document', 'cep', 'street', 'number',
       'complement', 'neighborhood', 'city', 'state', 'items_json', 'shirts_subtotal_cents',
       'progressive_discount_cents', 'personalization_cents', 'total_cents', 'charge_total_cents',
       'pix_total_cents', 'checkout_url', 'invoice_slug', 'provider_payload_json',
