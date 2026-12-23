@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Pedido — NC Sports</title>
+<link rel="icon" type="image/jpg" href="/favicon.jpg">
+<style>
+:root{color-scheme:dark;--bg:#0a0a0a;--pn:#151515;--ln:#2b2b2b;--tx:#f3f1ed;--mut:#9b9b9b;--or:#e8832f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:400 16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:680px;margin:auto;padding:48px 20px}.logo{font-weight:900;letter-spacing:.12em}.logo b{color:var(--or)}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:24px;margin-top:22px}
+h1{font-size:34px;line-height:1.1;margin:14px 0}.mut{color:var(--mut)}.ok{color:#7ee2a0}.warn{color:#ffd166}
+.btn{display:inline-flex;align-items:center;justify-content:center;background:var(--or);color:#111;text-decoration:none;font-weight:900;border-radius:10px;padding:14px 20px;margin:8px 8px 0 0}
+.btn.o{background:transparent;color:var(--tx);border:1px solid #3a3a3a}li{margin:6px 0}.total{font-size:22px;font-weight:900}
+</style>
+</head>
+<body>
+<main>
+  <div class="logo"><b>NC</b> SPORTS</div>
+  <section class="card" aria-live="polite">
+    <h1 id="titulo">Conferindo seu pedido…</h1>
+    <p id="mensagem" class="mut">Aguarde alguns segundos.</p>
+    <div id="detalhes"></div>
+    <p>
+      <a class="btn" href="https://api.whatsapp.com/send?phone=5538984172262&amp;text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20NC%20Sports%20sobre%20meu%20pedido." target="_blank" rel="noopener">Chamar no WhatsApp</a>
+      <a class="btn o" href="/">Voltar para a loja</a>
+    </p>
+  </section>
+</main>
+<script>
+(function(){
+  const q = new URLSearchParams(location.search);
+  const orderNsu = q.get('pedido') || q.get('order_nsu') || '';
+  const transactionNsu = q.get('transaction_nsu') || q.get('transaction_id') || '';
+  const slug = q.get('invoice_slug') || q.get('slug') || '';
+  const titulo = document.getElementById('titulo');
+  const mensagem = document.getElementById('mensagem');
+  const detalhes = document.getElementById('detalhes');
+  const money = cents => (cents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+  const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let tries = 0;
+
+  function render(order){
+    const paid = order.status === 'paid';
+    titulo.textContent = paid ? 'Pagamento recebido!' : 'Pedido registrado';
+    titulo.className = paid ? 'ok' : 'warn';
+    mensagem.textContent = paid
+      ? 'Agora vamos confirmar a disponibilidade do modelo e tamanho. Se não houver, combinaremos troca ou reembolso integral.'
+      : 'Ainda não recebemos a confirmação do pagamento. Se você já pagou, aguarde um pouco e atualize esta página. Não pague de novo sem falar com a gente.';
+    const items = (order.items || []).map(item => {
+      const pers = item.personalization ? ' — Personalização ' + esc(item.personalization.name) + ' nº ' + esc(item.personalization.number) : '';
+      const envio = item.shipping === 'nac' ? 'Pronta entrega (4 a 7 dias úteis)' : 'Encomenda (20 a 30 dias úteis)';
+      return '<li>' + esc(item.quantity) + 'x ' + esc(item.name) + ' — Tam. ' + esc(item.size) + ' — ' + envio + pers + '</li>';
+    }).join('');
+    detalhes.innerHTML =
+      '<p><strong>Pedido:</strong> ' + esc(order.order_nsu) + '</p>' +
+      (items ? '<ul>' + items + '</ul>' : '') +
+      '<p class="total">Total: ' + money(order.total_cents) + '</p>' +
+      (order.paid_amount_cents != null ? '<p class="mut">Valor pago: ' + money(order.paid_amount_cents) + '</p>' : '');
+    return paid;
+  }
+
+  async function check(){
+    if (!orderNsu) {
+      titulo.textContent = 'Pedido não identificado';
+      mensagem.textContent = 'Chame a gente no WhatsApp com o comprovante para conferirmos.';
+      return;
+    }
+    try {
+      const response = await fetch('/api/pedido-status', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({order_nsu: orderNsu, transaction_nsu: transactionNsu, slug: slug})
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error('consulta');
+      const paid = render(data.order);
+      if (!paid && tries < 6) {
+        tries++;
+        setTimeout(check, 5000);
+      }
+    } catch (error) {
+      titulo.textContent = 'Não foi possível conferir agora';
+      mensagem.textContent = 'Se o pagamento foi concluído, guarde o comprovante e chame a gente no WhatsApp. Não pague de novo.';
+    }
+  }
+  check();
+})();
+</script>
+</body>
+</html>
