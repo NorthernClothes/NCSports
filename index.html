@@ -442,15 +442,20 @@ const NACSET=new Set(NAC.map(Number));
    Para ativar uma linha de exemplo, apague os dois tracos "//" do comeco dela.
    O preco e o tipo da camisa NAO mudam. */
 const NOMES={
-1173159:"Palmeiras - 2026/27 | Edição Especial · AllGreen",
-1171211:"Atlético Mineiro 2026 | Terceira",
+  // 1173159:"Palmeiras - 2026/27 | Edição Especial · Verde-azulado",
 };
 const FOTOS={
   1173159:["fotos/pal-1.jpg","fotos/pal-2.jpg"],
-  1171211:["fotos/galo-1.jpg","fotos/galo-2.jpg"],
   // Primeira foto = capa. Coloque as imagens numa pasta "fotos" ao lado do index.html:
   // 1173159:["fotos/palmeiras-1.jpg","fotos/palmeiras-2.jpg"],
 };
+/* FOTOS_PASTA: jeito rapido. Escreva so os numeros das camisas. Para cada numero, o site usa as fotos
+   fotos/NUMERO-1.jpg (capa) e fotos/NUMERO-2.jpg, que voce sobe na pasta "fotos" do GitHub.
+   Exemplo: 1171211 usa fotos/1171211-1.jpg e fotos/1171211-2.jpg */
+const FOTOS_PASTA=[
+  // 1171211,
+];
+const FOTOS_PASTA_SET=new Set(FOTOS_PASTA.map(Number));
 const DESCRICOES={
   // 1173159:"Camisa Palmeiras 2026/27 edição especial, tecido leve e acabamento premium.",
 };
@@ -873,7 +878,7 @@ function standardizedName(p){
 function apply(data){
   const items=list(data).map(toProduct).filter(Boolean);
   buildSubs(items);
-  items.forEach(p=>{p.raw=p.name;p.name=standardizedName(p);p.d=p.raw;if(!p._t&&!p.tm&&!p.sub){const f=String(p.name).split(" - ")[0].trim();if(f&&f!==p.name&&f.length<40)p.team=f}p.sname=p.name;const _n=NOMES[p.id],_f=FOTOS[p.id],_d=DESCRICOES[p.id];if(_n)p.name=String(_n);if(_f&&_f.length){p.img=[].concat(_f);p.noimg=false}if(_d)p.dsc=String(_d)});
+  items.forEach(p=>{p.raw=p.name;p.name=standardizedName(p);p.d=p.raw;if(!p._t&&!p.tm&&!p.sub){const f=String(p.name).split(" - ")[0].trim();if(f&&f!==p.name&&f.length<40)p.team=f}p.sname=p.name;const _n=NOMES[p.id],_f=FOTOS[p.id],_d=DESCRICOES[p.id];if(_n)p.name=String(_n);if(_f&&_f.length){p.img=[].concat(_f);p.noimg=false}else if(FOTOS_PASTA_SET.has(p.id)){p.img=["fotos/"+p.id+"-1.jpg","fotos/"+p.id+"-2.jpg"];p.noimg=false}if(_d)p.dsc=String(_d)});
   items.sort((a,b)=>(b.img?1:0)-(a.img?1:0)); /* camisas sem foto ficam por ultimo */
   P.length=0;items.forEach(p=>P.push(p));
   window.__cc={todas:items.length};items.forEach(p=>{window.__cc[p.cat]=(window.__cc[p.cat]||0)+1;if(p._alsoCat&&p._alsoCat!==p.cat)window.__cc[p._alsoCat]=(window.__cc[p._alsoCat]||0)+1});
