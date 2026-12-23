@@ -2,6 +2,8 @@
 // Ficam no D1 existente, separadas do catalogo JSON do fornecedor.
 export const MANUAL_ID_BASE = 900000000;
 export const MAX_PHOTO_BYTES = 450 * 1024;
+export const MAX_PHOTOS = 4;
+export const MAX_TOTAL_PHOTO_BYTES = MAX_PHOTOS * MAX_PHOTO_BYTES;
 
 export const MANUAL_CATEGORIES = {
   pronta: 'Pronta entrega',
@@ -69,6 +71,26 @@ export function decodePhotoDataUrl(dataUrl) {
   return photoBytes(dataUrl);
 }
 
+// Fotos de uma camisa manual: photos_json (array de data URLs, ate 4; a
+// primeira e a capa). Camisas antigas, de 1 foto, so tem photo_data_url.
+export function manualPhotos(row) {
+  if (!row) return [];
+  let photos = [];
+  try {
+    const parsed = JSON.parse(row.photos_json || '[]');
+    if (Array.isArray(parsed)) photos = parsed.filter((p) => typeof p === 'string' && p.trim()).slice(0, MAX_PHOTOS);
+  } catch (e) { photos = []; }
+  if (!photos.length && row.photo_data_url) photos = [String(row.photo_data_url)];
+  return photos;
+}
+
+export function manualPhotoCount(row) {
+  if (!row) return 0;
+  if (row.photos_json !== undefined || row.photo_data_url) return manualPhotos(row).length;
+  const count = parseInt(row.photo_count, 10);
+  return Number.isFinite(count) ? Math.min(MAX_PHOTOS, Math.max(0, count)) : 1;
+}
+
 // Valida o formulario do admin. existing permite editar sem trocar a foto.
 export function validateManualProduct(form = {}, existing = null) {
   const name = clean(form.nome || form.name, 180);
@@ -83,7 +105,36 @@ export function validateManualProduct(form = {}, existing = null) {
   const sizes = parseSizes(form.tamanhos || form.sizes || 'P,M,G,GG,2XG');
   const description = clean(form.descricao || form.description, 1200);
   const active = !(form.ativa === '0' || form.ativa === false || form.active === false);
-  const photoDataUrl = String(form.foto_dados || form.photo_data_url || '').trim();
+
+  // Fotos (ate 4; a primeira e a capa). Formatos aceitos:
+  // - painel: foto_dados_1..4 (foto nova no espaco) + remover_foto_1..4;
+  //   espaco sem foto nova e sem remover mantem a foto atual daquele espaco.
+  // - lista: fotos_dados (array ou JSON). - legado: foto_dados (troca a capa).
+  const existingPhotos = existing ? manualPhotos(existing) : [];
+  let photos;
+  const listInput = form.fotos_dados ?? form.photo_data_urls;
+  const hasSlots = [1, 2, 3, 4].some((i) =>
+    form['foto_dados_' + i] !== undefined || form['remover_foto_' + i] !== undefined);
+  if (String(form.foto_dados_5 || '').trim()) {
+    return { error: 'No máximo 4 fotos por camisa.' };
+  }
+  if (listInput !== undefined && listInput !== null && listInput !== '') {
+    let arr = listInput;
+    if (typeof arr === 'string') { try { arr = JSON.parse(arr); } catch (e) { arr = [arr]; } }
+    if (!Array.isArray(arr)) arr = [arr];
+    photos = arr.map((p) => String(p || '').trim()).filter(Boolean);
+  } else if (hasSlots) {
+    photos = [];
+    for (let i = 1; i <= MAX_PHOTOS; i++) {
+      const nova = String(form['foto_dados_' + i] || '').trim();
+      const remover = form['remover_foto_' + i] === '1' || form['remover_foto_' + i] === true;
+      if (nova) photos.push(nova);
+      else if (!remover && existingPhotos[i - 1]) photos.push(existingPhotos[i - 1]);
+    }
+  } else {
+    const single = String(form.foto_dados || form.photo_data_url || '').trim();
+    photos = single ? [single, ...existingPhotos.slice(1)] : [...existingPhotos];
+  }
 
   if (name.length < 3) return { error: 'Informe o nome da camisa.' };
   if (team.length < 2) return { error: 'Informe o time ou marca exibido.' };
@@ -92,10 +143,19 @@ export function validateManualProduct(form = {}, existing = null) {
   if (!priceCents) return { error: 'Informe um preço válido em reais, por exemplo 159,90.' };
   if (!pronta && !encomenda) return { error: 'Marque pronta-entrega, encomenda ou os dois.' };
   if (!sizes.length) return { error: 'Informe pelo menos um tamanho, separado por vírgula.' };
-  if (photoDataUrl && !validatePhotoDataUrl(photoDataUrl)) {
-    return { error: 'A foto precisa ser JPG, PNG ou WebP com no máximo 450 KB depois da compressão.' };
+  if (photos.length > MAX_PHOTOS) return { error: 'No máximo 4 fotos por camisa.' };
+  if (!photos.length) return { error: 'A camisa precisa de pelo menos 1 foto. Escolha uma foto para continuar.' };
+  let totalPhotoBytes = 0;
+  for (let i = 0; i < photos.length; i++) {
+    const decoded = photoBytes(photos[i]);
+    if (!decoded) {
+      return { error: 'A foto ' + (i + 1) + ' precisa ser JPG, PNG ou WebP com no máximo 450 KB depois da compressão.' };
+    }
+    totalPhotoBytes += decoded.bytes.length;
   }
-  if (!photoDataUrl && !existing) return { error: 'Escolha uma foto da camisa.' };
+  if (totalPhotoBytes > MAX_TOTAL_PHOTO_BYTES) {
+    return { error: 'As fotos juntas passaram do limite. Reduza as imagens e tente de novo.' };
+  }
 
   return {
     product: {
@@ -109,7 +169,9 @@ export function validateManualProduct(form = {}, existing = null) {
       sizes_json: JSON.stringify(sizes),
       description,
       active: active ? 1 : 0,
-      photo_data_url: photoDataUrl || existing.photo_data_url,
+      photo_data_url: photos[0],
+      photos_json: JSON.stringify(photos),
+      photo_count: photos.length,
     },
   };
 }
@@ -117,6 +179,9 @@ export function validateManualProduct(form = {}, existing = null) {
 export function publicManualProduct(row) {
   const dbId = Number(row.id);
   const updated = String(row.updated_at || '');
+  const photoUrl = '/api/produto-foto?id=' + (MANUAL_ID_BASE + dbId) + '&v=' + encodeURIComponent(updated);
+  const count = Math.max(1, manualPhotoCount(row));
+  const photoUrls = Array.from({ length: count }, (_, i) => (i === 0 ? photoUrl : photoUrl + '&n=' + (i + 1)));
   return {
     id: MANUAL_ID_BASE + dbId,
     manual_id: dbId,
@@ -129,7 +194,8 @@ export function publicManualProduct(row) {
     encomenda: !!Number(row.encomenda),
     sizes: parseSizes(JSON.parse(row.sizes_json || '[]')),
     description: row.description || '',
-    photo_url: '/api/produto-foto?id=' + (MANUAL_ID_BASE + dbId) + '&v=' + encodeURIComponent(updated),
+    photo_url: photoUrl,
+    photo_urls: photoUrls,
     updated_at: updated,
   };
 }

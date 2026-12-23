@@ -4,7 +4,7 @@
 // ADMIN_SESSION_SECRET. Formularios protegidos por token CSRF.
 import { configFromEnv, cleanText, moneyBrl, ipHash, formatDocument } from './checkout.js';
 import { createStore } from './store.js';
-import { MANUAL_CATEGORIES, MANUAL_ID_BASE, parseSizes, validateManualProduct } from './produtos.js';
+import { MANUAL_CATEGORIES, MANUAL_ID_BASE, manualPhotos, parseSizes, validateManualProduct } from './produtos.js';
 import { b64urlToText, hmacB64url, randomHex, safeEqual, scryptHex, textToB64url } from './crypto.js';
 
 const COOKIE = 'nc_admin';
@@ -76,7 +76,7 @@ function page(body) {
 <style>
 body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:#0a0a0a;color:#f3f1ed;margin:0;padding:24px}
 a{color:#e8832f}.wrap{max-width:1100px;margin:auto}.card{background:#151515;border:1px solid #2b2b2b;border-radius:14px;padding:20px;margin:16px 0}
-input,select,textarea,button{font:inherit;border-radius:8px;padding:11px 13px}input,select,textarea{background:#0d0d0d;color:#f3f1ed;border:1px solid #3a3a3a;width:100%;box-sizing:border-box}textarea{min-height:84px;resize:vertical}label{display:block}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.check{display:flex;gap:9px;align-items:center}.check input{width:20px;height:20px;accent-color:#e8832f}.thumb{width:76px;height:76px;object-fit:cover;border-radius:10px;background:#222}.danger{background:#3a1717;color:#ffb4a8;border:1px solid #74302a}.ghost{background:#242424;color:#f3f1ed;border:1px solid #3a3a3a}
+input,select,textarea,button{font:inherit;border-radius:8px;padding:11px 13px}input,select,textarea{background:#0d0d0d;color:#f3f1ed;border:1px solid #3a3a3a;width:100%;box-sizing:border-box}textarea{min-height:84px;resize:vertical}label{display:block}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.check{display:flex;gap:9px;align-items:center}.check input{width:20px;height:20px;accent-color:#e8832f}.thumb{width:76px;height:76px;object-fit:cover;border-radius:10px;background:#222}.fotos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:6px 0 14px}.foto-slot{border:1px solid #2b2b2b;border-radius:12px;padding:12px;background:#101010}.foto-slot .thumb{width:100%;height:130px;margin-bottom:8px}.foto-slot .vazia{display:flex;align-items:center;justify-content:center;color:#777;font-size:13px}.danger{background:#3a1717;color:#ffb4a8;border:1px solid #74302a}.ghost{background:#242424;color:#f3f1ed;border:1px solid #3a3a3a}
 button{background:#e8832f;color:#111;border:0;font-weight:800;cursor:pointer}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid #2b2b2b;vertical-align:top}
 .mut{color:#9b9b9b}.badge{display:inline-block;padding:3px 8px;border-radius:99px;background:#2b2b2b}.paid{background:#173d22}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 @media(max-width:760px){body{padding:14px}th:nth-child(3),td:nth-child(3){display:none}}
@@ -105,7 +105,8 @@ const redirectAdmin = (cookie) => new Response(null, {
 
 async function readForm(req) {
   const raw = await req.text();
-  if (new TextEncoder().encode(raw).length > 1200000) throw new Error('formulario_grande');
+  // 4 fotos de ate 450 KB viram ~2,4 MB em base64 (+ codificacao do form).
+  if (new TextEncoder().encode(raw).length > 4200000) throw new Error('formulario_grande');
   return Object.fromEntries(new URLSearchParams(raw));
 }
 
@@ -116,10 +117,24 @@ const sizesInput = (row) => {
 };
 
 function manualSection({ products, editing, csrf }) {
-  const thumbSrc = (product) => Number(product.active)
-    ? '/api/produto-foto?id=' + (MANUAL_ID_BASE + Number(product.id)) + '&v=' + encodeURIComponent(product.updated_at || '')
-    : product.photo_data_url;
+  const thumbSrc = (product, n = 1) => Number(product.active)
+    ? '/api/produto-foto?id=' + (MANUAL_ID_BASE + Number(product.id)) + '&v=' + encodeURIComponent(product.updated_at || '') + (n > 1 ? '&n=' + n : '')
+    : (manualPhotos(product)[n - 1] || '');
   const row = editing || null;
+  const rowPhotos = row ? manualPhotos(row) : [];
+  const fotoSlots = [1, 2, 3, 4].map((i) => {
+    const atual = rowPhotos[i - 1];
+    return `<div class="foto-slot">
+      ${atual
+        ? `<img class="thumb" id="foto-previa-${i}" src="${esc(thumbSrc(row, i))}" alt="Foto ${i} atual">`
+        : `<div class="thumb vazia" id="foto-previa-${i}">Sem foto</div>`}
+      <label>Foto ${i}${i === 1 ? ' (capa)' : ''}${atual ? ' — escolha outra para trocar' : ''}
+        <input id="foto-arquivo-${i}" type="file" accept="image/*" multiple>
+      </label>
+      <input type="hidden" name="foto_dados_${i}" id="foto-dados-${i}" value="">
+      ${atual ? `<label class="check"><input type="checkbox" name="remover_foto_${i}" id="remover-foto-${i}" value="1"> Remover esta foto</label>` : ''}
+    </div>`;
+  }).join('');
   const categoryOptions = Object.entries(MANUAL_CATEGORIES).map(([key, label]) =>
     `<option value="${esc(key)}"${row && row.category === key ? ' selected' : ''}>${esc(label)}</option>`).join('');
   const versions = ['Torcedor', 'Jogador', 'Retrô', 'Feminina', 'Infantil', 'Outro'];
@@ -128,7 +143,7 @@ function manualSection({ products, editing, csrf }) {
     `<option value="${esc(version)}"${row && ((versionKnown && row.version === version) || (!versionKnown && version === 'Outro')) ? ' selected' : ''}>${esc(version)}</option>`).join('');
   const list = products.length ? `<table><thead><tr><th>Foto</th><th>Camisa</th><th>Preço</th><th>Status</th><th>Ações</th></tr></thead><tbody>
     ${products.map((product) => `<tr>
-      <td><img class="thumb" src="${esc(thumbSrc(product))}" alt=""></td>
+      <td><img class="thumb" src="${esc(thumbSrc(product))}" alt="">${manualPhotos(product).length > 1 ? `<br><span class="mut">${manualPhotos(product).length} fotos</span>` : ''}</td>
       <td><strong>${esc(product.name)}</strong><br><span class="mut">${esc(product.team)} · ${esc(MANUAL_CATEGORIES[product.category] || product.category)} · ${esc(product.version)}<br>${Number(product.pronta_entrega) ? 'Pronta entrega' : ''}${Number(product.pronta_entrega) && Number(product.encomenda) ? ' + ' : ''}${Number(product.encomenda) ? 'Encomenda' : ''} · Tam. ${esc(sizesInput(product))}</span></td>
       <td>${esc(moneyBrl(product.price_cents))}</td>
       <td><span class="badge ${Number(product.active) ? 'paid' : ''}">${Number(product.active) ? 'Ativa' : 'Inativa'}</span></td>
@@ -144,13 +159,13 @@ function manualSection({ products, editing, csrf }) {
     <h2>Camisas cadastradas por você</h2>
     <p class="mut">Use para camisa que não está no catálogo do fornecedor. Ela continua no site mesmo quando você atualizar o JSON pelo seu app.</p>
     <h3>${row ? 'Editar camisa' : 'Cadastrar nova camisa'}</h3>
-    <form id="produto-manual-form" method="post" action="/admin">
+    <form id="produto-manual-form" method="post" action="/admin" data-fotos-atuais="${rowPhotos.length}">
       <input type="hidden" name="acao" value="produto_salvar">
       <input type="hidden" name="csrf" value="${esc(csrf)}">
       <input type="hidden" name="produto_id" value="${row ? Number(row.id) : ''}">
-      <input type="hidden" name="foto_dados" id="foto-dados" value="">
+      <p class="mut" style="margin:4px 0 8px">Até 4 fotos por camisa — a Foto 1 é a capa que aparece na grade. No espaço da Foto 1 você pode selecionar várias de uma vez que elas se espalham pelos espaços. ${row ? 'Espaço sem foto nova mantém a foto atual; marque "Remover" para tirar uma foto.' : 'Pelo menos 1 foto é obrigatória.'}</p>
+      <div class="fotos">${fotoSlots}</div>
       <div class="grid">
-        <label>Foto da camisa ${row ? '(deixe vazio para manter a atual)' : ''}<input id="foto-arquivo" type="file" accept="image/*" ${row ? '' : 'required'}></label>
         <label>Nome da camisa<input name="nome" maxlength="180" required value="${esc(row ? row.name : '')}" placeholder="Ex.: Cruzeiro - 2026 | Casa · Azul"></label>
         <label>Time ou marca exibido<input name="time" maxlength="100" required value="${esc(row ? row.team : '')}" placeholder="Ex.: Cruzeiro"></label>
         <label>Categoria<select name="categoria" required>${categoryOptions}</select></label>
@@ -165,8 +180,7 @@ function manualSection({ products, editing, csrf }) {
           <input type="hidden" name="ativa" value="0"><label class="check"><input type="checkbox" name="ativa" value="1"${!row || Number(row.active) ? ' checked' : ''}> Ativa no site</label>
         </div>
       </div>
-      ${row ? `<p><img class="thumb" src="${esc(thumbSrc(row))}" alt=""> <span class="mut">Foto atual</span></p>` : ''}
-      <p id="foto-status" class="mut">A foto é reduzida automaticamente antes de enviar (máx. 1000px e cerca de 450 KB).</p>
+      <p id="foto-status" class="mut">Cada foto é reduzida automaticamente antes de enviar (máx. 1000px e cerca de 450 KB por foto).</p>
       <p class="row"><button type="submit">${row ? 'Salvar alterações' : 'Cadastrar camisa'}</button>${row ? '<a href="/admin#camisas-manuais">Cancelar edição</a>' : ''}</p>
     </form>
     <h3>Cadastradas</h3>
@@ -175,10 +189,44 @@ function manualSection({ products, editing, csrf }) {
   <script>
   (function(){
     var form=document.getElementById('produto-manual-form');
-    var file=document.getElementById('foto-arquivo');
-    var hidden=document.getElementById('foto-dados');
     var status=document.getElementById('foto-status');
-    if(!form||!file||!hidden)return;
+    if(!form)return;
+    var chosen=[null,null,null,null];
+    var inputs=[1,2,3,4].map(function(i){return document.getElementById('foto-arquivo-'+i)});
+    function preview(i,file){
+      var el=document.getElementById('foto-previa-'+i);
+      if(!el)return;
+      var img=document.createElement('img');
+      img.className='thumb';img.id='foto-previa-'+i;img.alt='Foto '+i+' escolhida';
+      img.src=URL.createObjectURL(file);
+      el.replaceWith(img);
+    }
+    inputs.forEach(function(input,idx){
+      if(!input)return;
+      input.addEventListener('change',function(){
+        var files=Array.prototype.slice.call(input.files||[]);
+        if(!files.length)return;
+        var placed=0;
+        for(var j=0;j<files.length&&idx+j<4;j++){
+          chosen[idx+j]=files[j];placed++;
+          preview(idx+j+1,files[j]);
+          var rem=document.getElementById('remover-foto-'+(idx+j+1));
+          if(rem)rem.checked=false;
+          var hid=document.getElementById('foto-dados-'+(idx+j+1));
+          if(hid)hid.value='';
+        }
+        status.textContent=files.length>placed
+          ? 'Só cabem 4 fotos por camisa: usei as primeiras '+placed+' a partir da Foto '+(idx+1)+'.'
+          : 'Foto(s) escolhida(s). Serão reduzidas automaticamente ao salvar.';
+        input.value='';
+      });
+    });
+    [1,2,3,4].forEach(function(i){
+      var rem=document.getElementById('remover-foto-'+i);
+      if(rem)rem.addEventListener('change',function(){
+        if(rem.checked){chosen[i-1]=null;var hid=document.getElementById('foto-dados-'+i);if(hid)hid.value='';}
+      });
+    });
     function loadImage(blob){
       if(window.createImageBitmap)return createImageBitmap(blob);
       return new Promise(function(resolve,reject){
@@ -209,20 +257,37 @@ function manualSection({ products, editing, csrf }) {
       }
       throw new Error('foto_grande');
     }
+    var sending=false;
     form.addEventListener('submit',async function(event){
-      if(!file.files||!file.files[0]||hidden.value)return;
+      if(sending)return;
+      var atuais=parseInt(form.getAttribute('data-fotos-atuais')||'0',10);
+      var removidas=[1,2,3,4].filter(function(i){var r=document.getElementById('remover-foto-'+i);return r&&r.checked}).length;
+      var novas=chosen.filter(Boolean).length;
+      if(!atuais&&!novas){
+        event.preventDefault();
+        status.textContent='Escolha pelo menos 1 foto da camisa (a Foto 1 é a capa).';
+        return;
+      }
+      if(atuais&&removidas>=atuais&&!novas){
+        event.preventDefault();
+        status.textContent='A camisa precisa de pelo menos 1 foto: desmarque uma remoção ou escolha uma foto nova.';
+        return;
+      }
+      if(!novas)return;
       event.preventDefault();
-      status.textContent='Reduzindo a foto...';
+      status.textContent='Reduzindo as fotos...';
       try{
-        hidden.value=await compress(file.files[0]);
-        status.textContent='Foto pronta. Salvando...';
+        for(var i=0;i<4;i++){
+          if(!chosen[i])continue;
+          document.getElementById('foto-dados-'+(i+1)).value=await compress(chosen[i]);
+        }
+        status.textContent='Fotos prontas. Salvando...';
+        sending=true;
         form.submit();
       }catch(e){
-        hidden.value='';
-        status.textContent='Não consegui reduzir essa foto. Tente outra imagem.';
+        status.textContent='Não consegui reduzir uma das fotos. Tente outra imagem.';
       }
     });
-    file.addEventListener('change',function(){hidden.value='';status.textContent='A foto será reduzida automaticamente ao salvar.'});
   })();
   </script>`;
 }

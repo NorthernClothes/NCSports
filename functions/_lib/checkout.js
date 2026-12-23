@@ -2,7 +2,7 @@
 // Segredos somente em variaveis/segredos do Cloudflare Pages. Nunca no GitHub.
 import { PRECOS, productRule, calculateTotals, providerItems } from './regras.js';
 import { createStore, hasDatabase } from './store.js';
-import { MANUAL_ID_BASE, decodePhotoDataUrl, manualProductRule, publicManualProduct } from './produtos.js';
+import { MANUAL_ID_BASE, MAX_PHOTOS, decodePhotoDataUrl, manualPhotos, manualProductRule, publicManualProduct } from './produtos.js';
 import { randomHex, sha256Hex } from './crypto.js';
 
 export function configFromEnv(env = {}) {
@@ -371,7 +371,13 @@ export async function handleManualPhoto(req, deps = makeDeps()) {
   if (!row || !Number(row.active)) {
     return new Response('Foto nao encontrada.', { status: 404, headers: { 'Cache-Control': 'no-store' } });
   }
-  const photo = decodePhotoDataUrl(row.photo_data_url);
+  const nParam = url.searchParams.get('n');
+  const n = nParam === null ? 1 : parseInt(nParam, 10);
+  const photos = manualPhotos(row);
+  if (!Number.isInteger(n) || n < 1 || n > MAX_PHOTOS || !photos[n - 1]) {
+    return new Response('Foto nao encontrada.', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+  }
+  const photo = decodePhotoDataUrl(photos[n - 1]);
   if (!photo) return new Response('Foto invalida.', { status: 404, headers: { 'Cache-Control': 'no-store' } });
   return new Response(photo.bytes, {
     headers: {

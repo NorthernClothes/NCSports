@@ -66,11 +66,17 @@ export class D1Store {
             description TEXT NOT NULL DEFAULT '',
             active INTEGER NOT NULL DEFAULT 1,
             photo_data_url TEXT NOT NULL,
+            photos_json TEXT NOT NULL DEFAULT '[]',
+            photo_count INTEGER NOT NULL DEFAULT 1,
             created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL
           )`),
         ]);
         try { await this.db.prepare("ALTER TABLE nc_pedidos ADD COLUMN customer_document TEXT NOT NULL DEFAULT ''").run(); } catch (e) { /* coluna ja existe */ }
+        // Ate 4 fotos por camisa manual: photos_json guarda o array de data
+        // URLs (a primeira e a capa, tambem em photo_data_url p/ compat).
+        try { await this.db.prepare("ALTER TABLE nc_produtos_manuais ADD COLUMN photos_json TEXT NOT NULL DEFAULT '[]'").run(); } catch (e) { /* coluna ja existe */ }
+        try { await this.db.prepare('ALTER TABLE nc_produtos_manuais ADD COLUMN photo_count INTEGER NOT NULL DEFAULT 1').run(); } catch (e) { /* coluna ja existe */ }
       })().catch((e) => { schemaReady = null; throw e; });
     }
     return schemaReady;
@@ -172,7 +178,7 @@ export class D1Store {
     await this.ensureSchema();
     const sql = activeOnly
       ? `SELECT id, name, team, category, version, price_cents, pronta_entrega, encomenda,
-           sizes_json, description, active, created_at, updated_at
+           sizes_json, description, active, photo_count, created_at, updated_at
          FROM nc_produtos_manuais WHERE active = 1 ORDER BY updated_at DESC, id DESC LIMIT 500`
       : 'SELECT * FROM nc_produtos_manuais ORDER BY updated_at DESC, id DESC LIMIT 500';
     const { results } = await this.db.prepare(sql).all();
@@ -193,25 +199,32 @@ export class D1Store {
   async saveManualProduct(product, id = null) {
     await this.ensureSchema();
     const ts = nowIso();
+    const photosJson = product.photos_json || JSON.stringify([product.photo_data_url].filter(Boolean));
+    let photoCount = parseInt(product.photo_count, 10);
+    if (!Number.isFinite(photoCount) || photoCount < 1) {
+      try { photoCount = Math.max(1, JSON.parse(photosJson).length); } catch (e) { photoCount = 1; }
+    }
     if (id) {
       return this.db.prepare(
         `UPDATE nc_produtos_manuais SET
           name = ?2, team = ?3, category = ?4, version = ?5, price_cents = ?6,
           pronta_entrega = ?7, encomenda = ?8, sizes_json = ?9, description = ?10,
-          active = ?11, photo_data_url = ?12, updated_at = ?13
+          active = ?11, photo_data_url = ?12, photos_json = ?13, photo_count = ?14,
+          updated_at = ?15
          WHERE id = ?1 RETURNING *`,
       ).bind(Number(id), product.name, product.team, product.category, product.version,
         product.price_cents, product.pronta_entrega, product.encomenda, product.sizes_json,
-        product.description, product.active, product.photo_data_url, ts).first();
+        product.description, product.active, product.photo_data_url, photosJson, photoCount, ts).first();
     }
     return this.db.prepare(
       `INSERT INTO nc_produtos_manuais (
         name, team, category, version, price_cents, pronta_entrega, encomenda,
-        sizes_json, description, active, photo_data_url, created_at, updated_at
-      ) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?12) RETURNING *`,
+        sizes_json, description, active, photo_data_url, photos_json, photo_count,
+        created_at, updated_at
+      ) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?14) RETURNING *`,
     ).bind(product.name, product.team, product.category, product.version, product.price_cents,
       product.pronta_entrega, product.encomenda, product.sizes_json, product.description,
-      product.active, product.photo_data_url, ts).first();
+      product.active, product.photo_data_url, photosJson, photoCount, ts).first();
   }
 
   async setManualProductActive(id, active) {
