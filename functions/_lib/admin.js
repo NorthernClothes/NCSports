@@ -2,9 +2,11 @@
 // Senha somente em segredo do Pages: ADMIN_PASSWORD_HASH (scrypt
 // "saltHex:hashHex") ou ADMIN_PASSWORD. Sessao: cookie assinado HMAC com
 // ADMIN_SESSION_SECRET. Formularios protegidos por token CSRF.
-import { configFromEnv, cleanText, moneyBrl, ipHash, formatDocument } from './checkout.js';
+import { configFromEnv, cleanText, moneyBrl, ipHash, formatDocument, loadCatalog } from './checkout.js';
 import { createStore } from './store.js';
-import { MANUAL_CATEGORIES, MANUAL_ID_BASE, manualPhotos, parseSizes, validateManualProduct } from './produtos.js';
+import { MANUAL_CATEGORIES, MANUAL_ID_BASE, collectPhotos, manualPhotos, parseSizes, validateManualProduct } from './produtos.js';
+import { isBasePronta, loadProntaState, prontaListItem, prontaPhotos, searchCatalog } from './pronta.js';
+import { productRule } from './regras.js';
 import { b64urlToText, hmacB64url, randomHex, safeEqual, scryptHex, textToB64url } from './crypto.js';
 
 const COOKIE = 'nc_admin';
@@ -79,7 +81,8 @@ a{color:#e8832f}.wrap{max-width:1100px;margin:auto}.card{background:#151515;bord
 input,select,textarea,button{font:inherit;border-radius:8px;padding:11px 13px}input,select,textarea{background:#0d0d0d;color:#f3f1ed;border:1px solid #3a3a3a;width:100%;box-sizing:border-box}textarea{min-height:84px;resize:vertical}label{display:block}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.check{display:flex;gap:9px;align-items:center}.check input{width:20px;height:20px;accent-color:#e8832f}.thumb{width:76px;height:76px;object-fit:cover;border-radius:10px;background:#222}.fotos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:6px 0 14px}.foto-slot{border:1px solid #2b2b2b;border-radius:12px;padding:12px;background:#101010}.foto-slot .thumb{width:100%;height:130px;margin-bottom:8px}.foto-slot .vazia{display:flex;align-items:center;justify-content:center;color:#777;font-size:13px}.danger{background:#3a1717;color:#ffb4a8;border:1px solid #74302a}.ghost{background:#242424;color:#f3f1ed;border:1px solid #3a3a3a}
 button{background:#e8832f;color:#111;border:0;font-weight:800;cursor:pointer}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid #2b2b2b;vertical-align:top}
 .mut{color:#9b9b9b}.badge{display:inline-block;padding:3px 8px;border-radius:99px;background:#2b2b2b}.paid{background:#173d22}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-@media(max-width:760px){body{padding:14px}th:nth-child(3),td:nth-child(3){display:none}}
+.plist{display:grid;gap:10px}.prow{display:flex;gap:12px;align-items:center;border:1px solid #2b2b2b;border-radius:12px;padding:10px;background:#101010}.prow .thumb{width:64px;height:64px;flex:none}.prow .info{flex:1;min-width:0}.prow .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.searchrow{display:flex;gap:10px}.searchrow input{flex:1}.warn{background:#3a2c17;color:#ffd9a8}
+@media(max-width:760px){body{padding:14px}th:nth-child(3),td:nth-child(3){display:none}.prow{align-items:flex-start}.prow .acts{flex-direction:column;align-items:stretch}}
 </style></head><body><main class="wrap">
 <h1>Pedidos NC Sports</h1>
 ${body}
@@ -115,6 +118,119 @@ const sizesInput = (row) => {
   if (!row) return 'P,M,G,GG,2XG';
   try { return parseSizes(JSON.parse(row.sizes_json || '[]')).join(','); } catch (e) { return 'P,M,G,GG,2XG'; }
 };
+
+// Script de fotos dos formularios do painel: previa, selecao multipla nos
+// 4 espacos e compressao no aparelho (canvas JPEG, max. 1000px, ~450 KB).
+// prefix '' = cadastro manual; 'pronta-' = fotos proprias da pronta entrega.
+function photoScript({ formId, prefix, statusId, allowZero = false }) {
+  return `<script>
+  (function(){
+  var FORM_ID=${JSON.stringify(formId)},P=${JSON.stringify(prefix)},STATUS_ID=${JSON.stringify(statusId)},ALLOW_ZERO=${allowZero ? 'true' : 'false'};
+  (function(){
+    var form=document.getElementById(FORM_ID);
+    var status=document.getElementById(STATUS_ID);
+    if(!form)return;
+    var chosen=[null,null,null,null];
+    var inputs=[1,2,3,4].map(function(i){return document.getElementById(P+'foto-arquivo-'+i)});
+    function preview(i,file){
+      var el=document.getElementById(P+'foto-previa-'+i);
+      if(!el)return;
+      var img=document.createElement('img');
+      img.className='thumb';img.id=P+'foto-previa-'+i;img.alt='Foto '+i+' escolhida';
+      img.src=URL.createObjectURL(file);
+      el.replaceWith(img);
+    }
+    inputs.forEach(function(input,idx){
+      if(!input)return;
+      input.addEventListener('change',function(){
+        var files=Array.prototype.slice.call(input.files||[]);
+        if(!files.length)return;
+        var placed=0;
+        for(var j=0;j<files.length&&idx+j<4;j++){
+          chosen[idx+j]=files[j];placed++;
+          preview(idx+j+1,files[j]);
+          var rem=document.getElementById(P+'remover-foto-'+(idx+j+1));
+          if(rem)rem.checked=false;
+          var hid=document.getElementById(P+'foto-dados-'+(idx+j+1));
+          if(hid)hid.value='';
+        }
+        status.textContent=files.length>placed
+          ? 'Só cabem 4 fotos por camisa: usei as primeiras '+placed+' a partir da Foto '+(idx+1)+'.'
+          : 'Foto(s) escolhida(s). Serão reduzidas automaticamente ao salvar.';
+        input.value='';
+      });
+    });
+    [1,2,3,4].forEach(function(i){
+      var rem=document.getElementById(P+'remover-foto-'+i);
+      if(rem)rem.addEventListener('change',function(){
+        if(rem.checked){chosen[i-1]=null;var hid=document.getElementById(P+'foto-dados-'+i);if(hid)hid.value='';}
+      });
+    });
+    function loadImage(blob){
+      if(window.createImageBitmap)return createImageBitmap(blob);
+      return new Promise(function(resolve,reject){
+        var img=new Image();var url=URL.createObjectURL(blob);
+        img.onload=function(){URL.revokeObjectURL(url);resolve(img)};
+        img.onerror=function(){URL.revokeObjectURL(url);reject(new Error('foto'))};
+        img.src=url;
+      });
+    }
+    async function compress(blob){
+      var img=await loadImage(blob);
+      var width=img.width,height=img.height;
+      var scale=Math.min(1,1000/Math.max(width,height));
+      for(var attempt=0;attempt<8;attempt++){
+        var canvas=document.createElement('canvas');
+        canvas.width=Math.max(1,Math.round(width*scale));
+        canvas.height=Math.max(1,Math.round(height*scale));
+        var ctx=canvas.getContext('2d');
+        ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.drawImage(img,0,0,canvas.width,canvas.height);
+        var qualities=[0.82,0.72,0.62,0.52];
+        for(var i=0;i<qualities.length;i++){
+          var data=canvas.toDataURL('image/jpeg',qualities[i]);
+          var bytes=Math.floor((data.length-data.indexOf(',')-1)*3/4);
+          if(bytes<=430*1024)return data;
+        }
+        scale*=0.8;
+      }
+      throw new Error('foto_grande');
+    }
+    var sending=false;
+    form.addEventListener('submit',async function(event){
+      if(sending)return;
+      var atuais=parseInt(form.getAttribute('data-fotos-atuais')||'0',10);
+      var removidas=[1,2,3,4].filter(function(i){var r=document.getElementById(P+'remover-foto-'+i);return r&&r.checked}).length;
+      var novas=chosen.filter(Boolean).length;
+      if(!ALLOW_ZERO&&!atuais&&!novas){
+        event.preventDefault();
+        status.textContent='Escolha pelo menos 1 foto da camisa (a Foto 1 é a capa).';
+        return;
+      }
+      if(!ALLOW_ZERO&&atuais&&removidas>=atuais&&!novas){
+        event.preventDefault();
+        status.textContent='A camisa precisa de pelo menos 1 foto: desmarque uma remoção ou escolha uma foto nova.';
+        return;
+      }
+      if(!novas)return;
+      event.preventDefault();
+      status.textContent='Reduzindo as fotos...';
+      try{
+        for(var i=0;i<4;i++){
+          if(!chosen[i])continue;
+          document.getElementById(P+'foto-dados-'+(i+1)).value=await compress(chosen[i]);
+        }
+        status.textContent='Fotos prontas. Salvando...';
+        sending=true;
+        form.submit();
+      }catch(e){
+        status.textContent='Não consegui reduzir uma das fotos. Tente outra imagem.';
+      }
+    });
+  })();
+  })();
+  </script>`;
+}
 
 function manualSection({ products, editing, csrf }) {
   const thumbSrc = (product, n = 1) => Number(product.active)
@@ -157,7 +273,7 @@ function manualSection({ products, editing, csrf }) {
 
   return `<section class="card" id="camisas-manuais">
     <h2>Camisas cadastradas por você</h2>
-    <p class="mut">Use para camisa que não está no catálogo do fornecedor. Ela continua no site mesmo quando você atualizar o JSON pelo seu app.</p>
+    <p class="mut"><strong>Camisa que já está no site?</strong> Use <a href="#pronta-catalogo">Pronta entrega do catálogo</a> acima — não cadastre de novo aqui, senão ela duplica. O cadastro manual é só para camisa fora do catálogo; ela continua no site mesmo quando você atualizar o JSON pelo seu app.</p>
     <h3>${row ? 'Editar camisa' : 'Cadastrar nova camisa'}</h3>
     <form id="produto-manual-form" method="post" action="/admin" data-fotos-atuais="${rowPhotos.length}">
       <input type="hidden" name="acao" value="produto_salvar">
@@ -186,118 +302,148 @@ function manualSection({ products, editing, csrf }) {
     <h3>Cadastradas</h3>
     ${list}
   </section>
-  <script>
-  (function(){
-    var form=document.getElementById('produto-manual-form');
-    var status=document.getElementById('foto-status');
-    if(!form)return;
-    var chosen=[null,null,null,null];
-    var inputs=[1,2,3,4].map(function(i){return document.getElementById('foto-arquivo-'+i)});
-    function preview(i,file){
-      var el=document.getElementById('foto-previa-'+i);
-      if(!el)return;
-      var img=document.createElement('img');
-      img.className='thumb';img.id='foto-previa-'+i;img.alt='Foto '+i+' escolhida';
-      img.src=URL.createObjectURL(file);
-      el.replaceWith(img);
-    }
-    inputs.forEach(function(input,idx){
-      if(!input)return;
-      input.addEventListener('change',function(){
-        var files=Array.prototype.slice.call(input.files||[]);
-        if(!files.length)return;
-        var placed=0;
-        for(var j=0;j<files.length&&idx+j<4;j++){
-          chosen[idx+j]=files[j];placed++;
-          preview(idx+j+1,files[j]);
-          var rem=document.getElementById('remover-foto-'+(idx+j+1));
-          if(rem)rem.checked=false;
-          var hid=document.getElementById('foto-dados-'+(idx+j+1));
-          if(hid)hid.value='';
-        }
-        status.textContent=files.length>placed
-          ? 'Só cabem 4 fotos por camisa: usei as primeiras '+placed+' a partir da Foto '+(idx+1)+'.'
-          : 'Foto(s) escolhida(s). Serão reduzidas automaticamente ao salvar.';
-        input.value='';
-      });
-    });
-    [1,2,3,4].forEach(function(i){
-      var rem=document.getElementById('remover-foto-'+i);
-      if(rem)rem.addEventListener('change',function(){
-        if(rem.checked){chosen[i-1]=null;var hid=document.getElementById('foto-dados-'+i);if(hid)hid.value='';}
-      });
-    });
-    function loadImage(blob){
-      if(window.createImageBitmap)return createImageBitmap(blob);
-      return new Promise(function(resolve,reject){
-        var img=new Image();var url=URL.createObjectURL(blob);
-        img.onload=function(){URL.revokeObjectURL(url);resolve(img)};
-        img.onerror=function(){URL.revokeObjectURL(url);reject(new Error('foto'))};
-        img.src=url;
-      });
-    }
-    async function compress(blob){
-      var img=await loadImage(blob);
-      var width=img.width,height=img.height;
-      var scale=Math.min(1,1000/Math.max(width,height));
-      for(var attempt=0;attempt<8;attempt++){
-        var canvas=document.createElement('canvas');
-        canvas.width=Math.max(1,Math.round(width*scale));
-        canvas.height=Math.max(1,Math.round(height*scale));
-        var ctx=canvas.getContext('2d');
-        ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);
-        ctx.drawImage(img,0,0,canvas.width,canvas.height);
-        var qualities=[0.82,0.72,0.62,0.52];
-        for(var i=0;i<qualities.length;i++){
-          var data=canvas.toDataURL('image/jpeg',qualities[i]);
-          var bytes=Math.floor((data.length-data.indexOf(',')-1)*3/4);
-          if(bytes<=430*1024)return data;
-        }
-        scale*=0.8;
-      }
-      throw new Error('foto_grande');
-    }
-    var sending=false;
-    form.addEventListener('submit',async function(event){
-      if(sending)return;
-      var atuais=parseInt(form.getAttribute('data-fotos-atuais')||'0',10);
-      var removidas=[1,2,3,4].filter(function(i){var r=document.getElementById('remover-foto-'+i);return r&&r.checked}).length;
-      var novas=chosen.filter(Boolean).length;
-      if(!atuais&&!novas){
-        event.preventDefault();
-        status.textContent='Escolha pelo menos 1 foto da camisa (a Foto 1 é a capa).';
-        return;
-      }
-      if(atuais&&removidas>=atuais&&!novas){
-        event.preventDefault();
-        status.textContent='A camisa precisa de pelo menos 1 foto: desmarque uma remoção ou escolha uma foto nova.';
-        return;
-      }
-      if(!novas)return;
-      event.preventDefault();
-      status.textContent='Reduzindo as fotos...';
-      try{
-        for(var i=0;i<4;i++){
-          if(!chosen[i])continue;
-          document.getElementById('foto-dados-'+(i+1)).value=await compress(chosen[i]);
-        }
-        status.textContent='Fotos prontas. Salvando...';
-        sending=true;
-        form.submit();
-      }catch(e){
-        status.textContent='Não consegui reduzir uma das fotos. Tente outra imagem.';
-      }
-    });
-  })();
-  </script>`;
+  ${photoScript({ formId: 'produto-manual-form', prefix: '', statusId: 'foto-status' })}`;
 }
 
+
+// Secao "Pronta entrega do catalogo": buscar camisa que ja esta no site e
+// marcar/desmarcar pronta entrega + fotos proprias opcionais. Vale para a
+// vitrine e para o pagamento de uma vez (fonte unica em _lib/pronta.js).
+function prontaSection({ state, catalog, catalogError, busca, search, editingPhotosId, csrf }) {
+  const catLabel = (key) => MANUAL_CATEGORIES[key] || key || '';
+  const thumbHtml = (item) => {
+    const own = item.own_photos > 0;
+    const src = own
+      ? '/api/pronta-foto?id=' + item.id + '&v=' + encodeURIComponent((state.byId.get(item.id) || {}).updated_at || '')
+      : item.thumb;
+    return src
+      ? `<img class="thumb" src="${esc(src)}" alt="" loading="lazy">`
+      : '<div class="thumb vazia" style="display:flex;align-items:center;justify-content:center;color:#777;font-size:12px">Sem foto</div>';
+  };
+  const metaHtml = (item) => `<span class="mut">Nº ${item.id}${item.category ? ' · ' + esc(catLabel(item.category)) : ''}${item.version ? ' · ' + esc(item.version) : ''}</span>`;
+  const badgesHtml = (item) => [
+    item.in_catalog ? '' : '<span class="badge warn">Não está no catálogo atual</span>',
+    item.consult ? '<span class="badge warn">Valor a consultar</span>' : '',
+    item.own_photos ? `<span class="badge paid">${item.own_photos} foto(s) própria(s)</span>` : '',
+  ].filter(Boolean).join(' ');
+
+  const currentIds = [...state.ids];
+  const current = currentIds.map((id) =>
+    prontaListItem(id, catalog ? catalog.get(id) : null, state.byId.get(id)));
+  const currentHtml = current.length ? `<div class="plist">${current.map((item) => `
+    <div class="prow">
+      ${thumbHtml(item)}
+      <div class="info"><strong>${esc(item.name || ('Camisa nº ' + item.id))}</strong><br>${metaHtml(item)}<br>${badgesHtml(item)}</div>
+      <div class="acts">
+        <a href="/admin?pronta_fotos=${item.id}${busca ? '&busca=' + encodeURIComponent(busca) : ''}#pronta-catalogo">Fotos próprias</a>
+        <form method="post" action="/admin#pronta-catalogo">
+          <input type="hidden" name="acao" value="pronta_tirar">
+          <input type="hidden" name="csrf" value="${esc(csrf)}">
+          <input type="hidden" name="produto_id" value="${item.id}">
+          <input type="hidden" name="busca" value="${esc(busca)}">
+          <button class="danger" type="submit">Tirar da pronta entrega</button>
+        </form>
+      </div>
+    </div>`).join('')}
+  </div>` : '<p class="mut">Nenhuma camisa em pronta entrega no momento.</p>';
+
+  let editorHtml = '';
+  const editingId = Number(editingPhotosId);
+  if (Number.isInteger(editingId) && state.ids.has(editingId)) {
+    const item = prontaListItem(editingId, catalog ? catalog.get(editingId) : null, state.byId.get(editingId));
+    const ownPhotos = prontaPhotos(state.byId.get(editingId));
+    const slots = [1, 2, 3, 4].map((i) => {
+      const atual = ownPhotos[i - 1];
+      return `<div class="foto-slot">
+        ${atual
+          ? `<img class="thumb" id="pronta-foto-previa-${i}" src="${esc(atual)}" alt="Foto própria ${i} atual">`
+          : `<div class="thumb vazia" id="pronta-foto-previa-${i}">Sem foto própria</div>`}
+        <label>Foto ${i}${i === 1 ? ' (capa)' : ''}${atual ? ' — escolha outra para trocar' : ''}
+          <input id="pronta-foto-arquivo-${i}" type="file" accept="image/*" multiple>
+        </label>
+        <input type="hidden" name="foto_dados_${i}" id="pronta-foto-dados-${i}" value="">
+        ${atual ? `<label class="check"><input type="checkbox" name="remover_foto_${i}" id="pronta-remover-foto-${i}" value="1"> Remover esta foto</label>` : ''}
+      </div>`;
+    }).join('');
+    editorHtml = `
+    <h3>Fotos próprias — ${esc(item.name || ('Camisa nº ' + item.id))}</h3>
+    <p class="mut">Até 4 fotos suas (frente, costas, detalhes) que substituem as do fornecedor na vitrine e na página da camisa. Sem foto própria, o site usa as fotos do catálogo. Remover todas volta para as fotos do fornecedor — a camisa continua em pronta entrega.</p>
+    <form id="pronta-fotos-form" method="post" action="/admin#pronta-catalogo" data-fotos-atuais="${ownPhotos.length}">
+      <input type="hidden" name="acao" value="pronta_fotos_salvar">
+      <input type="hidden" name="csrf" value="${esc(csrf)}">
+      <input type="hidden" name="produto_id" value="${item.id}">
+      <input type="hidden" name="busca" value="${esc(busca)}">
+      <div class="fotos">${slots}</div>
+      <p id="pronta-foto-status" class="mut">Cada foto é reduzida automaticamente antes de enviar (máx. 1000px e cerca de 450 KB por foto). No espaço da Foto 1 você pode selecionar várias de uma vez.</p>
+      <p class="row"><button type="submit">Salvar fotos próprias</button><a href="/admin${busca ? '?busca=' + encodeURIComponent(busca) : ''}#pronta-catalogo">Fechar</a></p>
+    </form>
+    ${photoScript({ formId: 'pronta-fotos-form', prefix: 'pronta-', statusId: 'pronta-foto-status', allowZero: true })}`;
+  }
+
+  let searchHtml = '';
+  if (busca) {
+    if (catalogError) {
+      searchHtml = '<p class="mut">Não consegui carregar o catálogo agora para buscar. Tente de novo em instantes.</p>';
+    } else if (!search || !search.total) {
+      searchHtml = `<p class="mut">Nenhuma camisa encontrada para “${esc(busca)}”. Confira o nome ou busque pelo número da camisa.</p>`;
+    } else {
+      const rows = search.results.map((r) => {
+        const item = { ...r, in_catalog: true, own_photos: prontaPhotos(state.byId.get(r.id)).length };
+        const marcada = state.ids.has(r.id);
+        let action;
+        if (r.consult) {
+          action = '<span class="mut">Valor a consultar: não entra no pagamento direto.</span>';
+        } else if (marcada) {
+          action = `<span class="badge paid">Já está em pronta entrega</span>
+            <form method="post" action="/admin#pronta-catalogo">
+              <input type="hidden" name="acao" value="pronta_tirar">
+              <input type="hidden" name="csrf" value="${esc(csrf)}">
+              <input type="hidden" name="produto_id" value="${r.id}">
+              <input type="hidden" name="busca" value="${esc(busca)}">
+              <button class="danger" type="submit">Tirar da pronta entrega</button>
+            </form>`;
+        } else {
+          action = `<form method="post" action="/admin#pronta-catalogo">
+              <input type="hidden" name="acao" value="pronta_marcar">
+              <input type="hidden" name="csrf" value="${esc(csrf)}">
+              <input type="hidden" name="produto_id" value="${r.id}">
+              <input type="hidden" name="busca" value="${esc(busca)}">
+              <button type="submit">Marcar pronta entrega</button>
+            </form>`;
+        }
+        return `<div class="prow">
+          ${thumbHtml(item)}
+          <div class="info"><strong>${esc(r.name)}</strong><br>${metaHtml(item)}<br>${badgesHtml(item)}</div>
+          <div class="acts">${action}</div>
+        </div>`;
+      }).join('');
+      searchHtml = `<p class="mut">${search.total} camisa(s) encontrada(s)${search.total > search.results.length ? ' — mostrando as primeiras ' + search.results.length + '. Refine a busca para achar a certa.' : '.'}</p>
+      <div class="plist">${rows}</div>`;
+    }
+  }
+
+  return `<section class="card" id="pronta-catalogo">
+    <h2>Pronta entrega do catálogo</h2>
+    <p class="mut">Camisa que <strong>já está no site</strong> e você tem em estoque: busque aqui e marque pronta entrega. Vale na hora para a vitrine e para o pagamento, sem editar código e sem duplicar a camisa — é o mesmo produto do catálogo. Atualizar o JSON pelo seu app não apaga a marcação.</p>
+    <form method="get" action="/admin#pronta-catalogo" class="searchrow">
+      <input name="busca" value="${esc(busca)}" placeholder="Buscar por nome, time ou número da camisa" autocomplete="off">
+      <button type="submit">Buscar</button>
+    </form>
+    ${searchHtml}
+    ${editorHtml}
+    <h3>Em pronta entrega agora (${current.length})</h3>
+    ${catalogError ? '<p class="mut">Catálogo indisponível agora: nomes e fotos podem não aparecer, mas as marcações continuam valendo.</p>' : ''}
+    ${currentHtml}
+  </section>`;
+}
 
 export async function handleAdmin(req, deps = {}) {
   const cfg = deps.cfg || configFromEnv(deps.env || {});
   const store = deps.store !== undefined ? deps.store : createStore(deps.env || {});
   const url = new URL(req.url);
   let message = '';
+  let buscaPost = '';
+  let editingPhotosPost = 0;
 
   if (!cfg.adminSessionSecret || (!cfg.adminPassword && !cfg.adminPasswordHash)) {
     return htmlResponse(page('<p class="card">Painel ainda nao configurado. Defina ADMIN_PASSWORD_HASH e ADMIN_SESSION_SECRET nos segredos do Cloudflare Pages.</p>'), 503);
@@ -332,6 +478,47 @@ export async function handleAdmin(req, deps = {}) {
       if (OP_ALLOWED.includes(op)) {
         await store.updateOrder(orderNsu, { operational_status: op });
         message = 'Status atualizado.';
+      }
+    } else if (['pronta_marcar', 'pronta_tirar', 'pronta_fotos_salvar'].includes(form.acao) && session && store) {
+      if (!(await csrfOk(cfg, session, form.csrf))) {
+        return htmlResponse(page('<p class="card">Sessao expirada. Volte e tente de novo.</p>'), 403);
+      }
+      buscaPost = cleanText(form.busca, 120);
+      const id = parseInt(form.produto_id, 10);
+      try {
+        if (!Number.isInteger(id) || id <= 0 || id > MANUAL_ID_BASE) {
+          message = 'Camisa invalida.';
+        } else if (form.acao === 'pronta_tirar') {
+          await store.setProntaMarcada(id, false);
+          message = 'Camisa tirada da pronta entrega. Ela continua no catalogo como encomenda.';
+        } else if (form.acao === 'pronta_marcar') {
+          let catalog = deps.catalog || null;
+          if (!catalog) {
+            try { catalog = await loadCatalog(cfg, deps.fetchFn || fetch); } catch (e) { catalog = null; }
+          }
+          const row = catalog ? catalog.get(id) : null;
+          const rule = row ? productRule(row) : null;
+          if (!catalog) message = 'Nao consegui carregar o catalogo agora. Tente de novo em instantes.';
+          else if (!rule) message = 'Camisa nao encontrada no catalogo atual.';
+          else if (rule.consult) message = 'Camisa com valor a consultar nao entra no pagamento direto.';
+          else {
+            await store.setProntaMarcada(id, true);
+            message = 'Camisa marcada como pronta entrega: ja vale na vitrine e no pagamento.';
+          }
+        } else {
+          editingPhotosPost = id;
+          const existing = await store.getProntaOverride(id);
+          const collected = collectPhotos(form, prontaPhotos(existing), { allowZero: true });
+          if (collected.error) message = collected.error;
+          else {
+            await store.setProntaPhotos(id, collected.photos, isBasePronta(id) ? 1 : 0);
+            message = collected.photos.length
+              ? 'Fotos proprias salvas. Elas ja aparecem na vitrine e na pagina da camisa.'
+              : 'Fotos proprias removidas. O site voltou a usar as fotos do fornecedor.';
+          }
+        }
+      } catch (e) {
+        message = 'Nao foi possivel salvar. Tente de novo.';
       }
     } else if (['produto_salvar', 'produto_toggle', 'produto_excluir'].includes(form.acao) && session && store) {
       if (!(await csrfOk(cfg, session, form.csrf))) {
@@ -383,6 +570,11 @@ export async function handleAdmin(req, deps = {}) {
   let selected = null;
   let manualProducts = [];
   let editingManual = null;
+  let prontaState = await loadProntaState(store);
+  let catalog = deps.catalog || null;
+  let catalogError = false;
+  const busca = buscaPost || cleanText(url.searchParams.get('busca'), 120);
+  const editingPhotosId = editingPhotosPost || parseInt(url.searchParams.get('pronta_fotos'), 10) || 0;
   if (store) {
     try {
       const filter = cleanText(url.searchParams.get('filtro'), 40);
@@ -393,6 +585,10 @@ export async function handleAdmin(req, deps = {}) {
       const editingId = parseInt(url.searchParams.get('produto'), 10);
       if (Number.isFinite(editingId) && editingId > 0) {
         editingManual = manualProducts.find((product) => Number(product.id) === editingId) || null;
+      }
+      if (!catalog) {
+        try { catalog = await loadCatalog(cfg, deps.fetchFn || fetch); }
+        catch (e) { catalogError = true; }
       }
     } catch (e) {
       message = 'Banco de dados indisponivel ou nao configurado.';
@@ -440,8 +636,9 @@ export async function handleAdmin(req, deps = {}) {
 
   return htmlResponse(page(`
     ${message ? `<p class="card">${esc(message)}</p>` : ''}
-    <p class="row"><a href="/admin">Todos</a><a href="/admin?filtro=paid">Pagos</a><a href="/admin?filtro=awaiting_payment">Aguardando pagamento</a><a href="/admin?sair=1">Sair</a></p>
+    <p class="row"><a href="#pronta-catalogo">Pronta entrega do catálogo</a><a href="#camisas-manuais">Camisas cadastradas por você</a><a href="/admin">Todos os pedidos</a><a href="/admin?filtro=paid">Pagos</a><a href="/admin?filtro=awaiting_payment">Aguardando pagamento</a><a href="/admin?sair=1">Sair</a></p>
     ${detail}
+    ${prontaSection({ state: prontaState, catalog, catalogError: catalogError || !catalog, busca, search: busca && catalog ? searchCatalog(catalog, busca) : null, editingPhotosId, csrf })}
     ${manualSection({ products: manualProducts, editing: editingManual, csrf })}
     <section class="card">
       ${orders.length ? `<table><thead><tr><th>Pedido</th><th>Cliente</th><th>Data</th><th>Total</th><th>Pagamento</th><th>Operacao</th></tr></thead><tbody>${rows}</tbody></table>` : '<p>Nenhum pedido encontrado.</p>'}

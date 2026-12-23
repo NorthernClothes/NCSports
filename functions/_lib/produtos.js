@@ -91,26 +91,14 @@ export function manualPhotoCount(row) {
   return Number.isFinite(count) ? Math.min(MAX_PHOTOS, Math.max(0, count)) : 1;
 }
 
-// Valida o formulario do admin. existing permite editar sem trocar a foto.
-export function validateManualProduct(form = {}, existing = null) {
-  const name = clean(form.nome || form.name, 180);
-  const team = clean(form.time || form.team, 100);
-  const category = clean(form.categoria || form.category, 40);
-  const versionChoice = clean(form.tipo || form.version, 60);
-  const versionCustom = clean(form.tipo_outro || form.version_custom, 60);
-  const version = versionChoice === 'Outro' ? versionCustom : (versionCustom || versionChoice);
-  const priceCents = parsePriceCents(form.preco ?? form.price);
-  const pronta = form.pronta_entrega === '1' || form.pronta_entrega === true || form.pronta === true;
-  const encomenda = form.encomenda === '1' || form.encomenda === true;
-  const sizes = parseSizes(form.tamanhos || form.sizes || 'P,M,G,GG,2XG');
-  const description = clean(form.descricao || form.description, 1200);
-  const active = !(form.ativa === '0' || form.ativa === false || form.active === false);
-
-  // Fotos (ate 4; a primeira e a capa). Formatos aceitos:
-  // - painel: foto_dados_1..4 (foto nova no espaco) + remover_foto_1..4;
-  //   espaco sem foto nova e sem remover mantem a foto atual daquele espaco.
-  // - lista: fotos_dados (array ou JSON). - legado: foto_dados (troca a capa).
-  const existingPhotos = existing ? manualPhotos(existing) : [];
+// Coleta e valida as fotos de um formulario do admin (ate 4; a primeira e
+// a capa). Formatos aceitos:
+// - painel: foto_dados_1..4 (foto nova no espaco) + remover_foto_1..4;
+//   espaco sem foto nova e sem remover mantem a foto atual daquele espaco.
+// - lista: fotos_dados (array ou JSON). - legado: foto_dados (troca a capa).
+// allowZero: fotos proprias da pronta entrega podem ser zero (volta a foto
+// do fornecedor); camisa manual precisa de pelo menos 1.
+export function collectPhotos(form = {}, existingPhotos = [], { allowZero = false } = {}) {
   let photos;
   const listInput = form.fotos_dados ?? form.photo_data_urls;
   const hasSlots = [1, 2, 3, 4].some((i) =>
@@ -135,16 +123,10 @@ export function validateManualProduct(form = {}, existing = null) {
     const single = String(form.foto_dados || form.photo_data_url || '').trim();
     photos = single ? [single, ...existingPhotos.slice(1)] : [...existingPhotos];
   }
-
-  if (name.length < 3) return { error: 'Informe o nome da camisa.' };
-  if (team.length < 2) return { error: 'Informe o time ou marca exibido.' };
-  if (!Object.prototype.hasOwnProperty.call(MANUAL_CATEGORIES, category)) return { error: 'Escolha uma categoria válida.' };
-  if (!version) return { error: 'Informe o tipo/versão da camisa.' };
-  if (!priceCents) return { error: 'Informe um preço válido em reais, por exemplo 159,90.' };
-  if (!pronta && !encomenda) return { error: 'Marque pronta-entrega, encomenda ou os dois.' };
-  if (!sizes.length) return { error: 'Informe pelo menos um tamanho, separado por vírgula.' };
   if (photos.length > MAX_PHOTOS) return { error: 'No máximo 4 fotos por camisa.' };
-  if (!photos.length) return { error: 'A camisa precisa de pelo menos 1 foto. Escolha uma foto para continuar.' };
+  if (!photos.length && !allowZero) {
+    return { error: 'A camisa precisa de pelo menos 1 foto. Escolha uma foto para continuar.' };
+  }
   let totalPhotoBytes = 0;
   for (let i = 0; i < photos.length; i++) {
     const decoded = photoBytes(photos[i]);
@@ -156,6 +138,36 @@ export function validateManualProduct(form = {}, existing = null) {
   if (totalPhotoBytes > MAX_TOTAL_PHOTO_BYTES) {
     return { error: 'As fotos juntas passaram do limite. Reduza as imagens e tente de novo.' };
   }
+  return { photos };
+}
+
+// Valida o formulario do admin. existing permite editar sem trocar a foto.
+export function validateManualProduct(form = {}, existing = null) {
+  const name = clean(form.nome || form.name, 180);
+  const team = clean(form.time || form.team, 100);
+  const category = clean(form.categoria || form.category, 40);
+  const versionChoice = clean(form.tipo || form.version, 60);
+  const versionCustom = clean(form.tipo_outro || form.version_custom, 60);
+  const version = versionChoice === 'Outro' ? versionCustom : (versionCustom || versionChoice);
+  const priceCents = parsePriceCents(form.preco ?? form.price);
+  const pronta = form.pronta_entrega === '1' || form.pronta_entrega === true || form.pronta === true;
+  const encomenda = form.encomenda === '1' || form.encomenda === true;
+  const sizes = parseSizes(form.tamanhos || form.sizes || 'P,M,G,GG,2XG');
+  const description = clean(form.descricao || form.description, 1200);
+  const active = !(form.ativa === '0' || form.ativa === false || form.active === false);
+
+  const existingPhotos = existing ? manualPhotos(existing) : [];
+  const collected = collectPhotos(form, existingPhotos);
+  const photos = collected.photos || [];
+
+  if (name.length < 3) return { error: 'Informe o nome da camisa.' };
+  if (team.length < 2) return { error: 'Informe o time ou marca exibido.' };
+  if (!Object.prototype.hasOwnProperty.call(MANUAL_CATEGORIES, category)) return { error: 'Escolha uma categoria válida.' };
+  if (!version) return { error: 'Informe o tipo/versão da camisa.' };
+  if (!priceCents) return { error: 'Informe um preço válido em reais, por exemplo 159,90.' };
+  if (!pronta && !encomenda) return { error: 'Marque pronta-entrega, encomenda ou os dois.' };
+  if (!sizes.length) return { error: 'Informe pelo menos um tamanho, separado por vírgula.' };
+  if (collected.error) return { error: collected.error };
 
   return {
     product: {

@@ -3,6 +3,7 @@
 import { PRECOS, productRule, calculateTotals, providerItems } from './regras.js';
 import { createStore, hasDatabase } from './store.js';
 import { MANUAL_ID_BASE, MAX_PHOTOS, decodePhotoDataUrl, manualPhotos, manualProductRule, publicManualProduct } from './produtos.js';
+import { loadProntaState, prontaPhotos, publicProntaEntrega } from './pronta.js';
 import { randomHex, sha256Hex } from './crypto.js';
 
 export function configFromEnv(env = {}) {
@@ -389,6 +390,38 @@ export async function handleManualPhoto(req, deps = makeDeps()) {
   });
 }
 
+// Pronta entrega do catalogo: ids finais (base + painel) e fotos proprias.
+// A vitrine e o pagamento leem a mesma fonte (ver _lib/pronta.js).
+export async function handleProntaEntrega(req, deps = makeDeps()) {
+  requireMethod(req, 'GET');
+  const state = await loadProntaState(deps.store);
+  return jsonResponse(publicProntaEntrega(state), 200, { 'Cache-Control': 'public, max-age=30' });
+}
+
+export async function handleProntaPhoto(req, deps = makeDeps()) {
+  requireMethod(req, 'GET');
+  const url = new URL(req.url);
+  const id = parseInt(url.searchParams.get('id'), 10);
+  const notFound = () => new Response('Foto nao encontrada.', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+  if (!deps.store || !Number.isFinite(id) || id <= 0 || id > MANUAL_ID_BASE) return notFound();
+  const state = await loadProntaState(deps.store);
+  if (!state.ids.has(id)) return notFound();
+  const photos = prontaPhotos(state.byId.get(id));
+  const nParam = url.searchParams.get('n');
+  const n = nParam === null ? 1 : parseInt(nParam, 10);
+  if (!Number.isInteger(n) || n < 1 || n > MAX_PHOTOS || !photos[n - 1]) return notFound();
+  const photo = decodePhotoDataUrl(photos[n - 1]);
+  if (!photo) return notFound();
+  return new Response(photo.bytes, {
+    headers: {
+      'Content-Type': photo.type,
+      'Content-Length': String(photo.bytes.length),
+      'Cache-Control': 'public, max-age=86400, immutable',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+}
+
 const UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
 
 export async function handleCreateOrder(req, deps = makeDeps()) {
@@ -458,6 +491,7 @@ export async function handleCreateOrder(req, deps = makeDeps()) {
 
   const items = [];
   let totalQty = 0;
+  let prontaState = null;
   for (const raw of rawItems) {
     if (!raw || typeof raw !== 'object') throw new HttpError('Item invalido na sacola.', 422, 'item');
     const id = parseInt(raw.id, 10);
@@ -481,6 +515,12 @@ export async function handleCreateOrder(req, deps = makeDeps()) {
       const supplierCatalog = await getCatalog();
       if (!supplierCatalog.has(id)) throw new HttpError('Uma camisa da sacola nao foi encontrada. Atualize a pagina.', 422, 'produto');
       rule = productRule(supplierCatalog.get(id));
+      // Pronta entrega vale pela lista base + ajustes do painel (mesma
+      // fonte da vitrine), nao so pela lista fixa de precos.
+      if (rule && shipping === 'nac') {
+        if (!prontaState) prontaState = await loadProntaState(store);
+        rule.pronta_entrega = prontaState.ids.has(id);
+      }
     }
     if (!rule) throw new HttpError('Uma camisa da sacola nao esta disponivel para compra online.', 422, 'produto_indisponivel');
     if (rule.consult) throw new HttpError('Produto com valor a consultar deve ser fechado pelo WhatsApp: ' + rule.name, 422, 'consultar');

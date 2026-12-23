@@ -71,6 +71,16 @@ export class D1Store {
             created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL
           )`),
+          // Pronta entrega do catalogo: ajustes do painel sobre a lista
+          // base (precos). marcada 1/0 + fotos proprias opcionais (ate 4).
+          this.db.prepare(`CREATE TABLE IF NOT EXISTS nc_pronta_entrega (
+            product_id INTEGER PRIMARY KEY,
+            marcada INTEGER NOT NULL DEFAULT 1,
+            photos_json TEXT NOT NULL DEFAULT '[]',
+            photo_count INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+          )`),
         ]);
         try { await this.db.prepare("ALTER TABLE nc_pedidos ADD COLUMN customer_document TEXT NOT NULL DEFAULT ''").run(); } catch (e) { /* coluna ja existe */ }
         // Ate 4 fotos por camisa manual: photos_json guarda o array de data
@@ -240,6 +250,45 @@ export class D1Store {
       'DELETE FROM nc_produtos_manuais WHERE id = ?1 RETURNING id',
     ).bind(Number(id)).first();
     return !!row;
+  }
+
+  async listProntaOverrides() {
+    await this.ensureSchema();
+    const { results } = await this.db.prepare(
+      'SELECT * FROM nc_pronta_entrega ORDER BY product_id LIMIT 2000').all();
+    return results;
+  }
+
+  async getProntaOverride(productId) {
+    await this.ensureSchema();
+    return this.db.prepare(
+      'SELECT * FROM nc_pronta_entrega WHERE product_id = ?1 LIMIT 1').bind(Number(productId)).first();
+  }
+
+  // Marca/desmarca preservando as fotos proprias ja salvas.
+  async setProntaMarcada(productId, marcada) {
+    await this.ensureSchema();
+    const ts = nowIso();
+    return this.db.prepare(
+      `INSERT INTO nc_pronta_entrega (product_id, marcada, photos_json, photo_count, created_at, updated_at)
+       VALUES (?1, ?2, '[]', 0, ?3, ?3)
+       ON CONFLICT(product_id) DO UPDATE SET marcada = ?2, updated_at = ?3
+       RETURNING *`,
+    ).bind(Number(productId), marcada ? 1 : 0, ts).first();
+  }
+
+  // Salva as fotos proprias preservando a marcacao. Se ainda nao houver
+  // linha, marcadaIfNew diz o estado inicial (base = marcada).
+  async setProntaPhotos(productId, photos, marcadaIfNew = 1) {
+    await this.ensureSchema();
+    const ts = nowIso();
+    const list = Array.isArray(photos) ? photos : [];
+    return this.db.prepare(
+      `INSERT INTO nc_pronta_entrega (product_id, marcada, photos_json, photo_count, created_at, updated_at)
+       VALUES (?1, ?4, ?2, ?3, ?5, ?5)
+       ON CONFLICT(product_id) DO UPDATE SET photos_json = ?2, photo_count = ?3, updated_at = ?5
+       RETURNING *`,
+    ).bind(Number(productId), JSON.stringify(list), list.length, marcadaIfNew ? 1 : 0, ts).first();
   }
 
   async listOrders(filter) {
