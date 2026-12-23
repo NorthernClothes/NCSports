@@ -1185,7 +1185,7 @@ function manualToProduct(r){
     sz:Array.isArray(r.sizes)&&r.sizes.length?r.sizes.map(String):["P","M","G","GG","2XG"],
     nat:!!r.pronta_entrega,encomenda:!!r.encomenda,
     pr:price,consult:false,priceRange:false,range:null,
-    img:r.photo_url?[String(r.photo_url)]:undefined
+    img:(Array.isArray(r.photo_urls)&&r.photo_urls.length?r.photo_urls.map(String):r.photo_url?[String(r.photo_url)]:undefined)
   };
 }
 function apply(data,manualData){
