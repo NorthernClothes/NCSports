@@ -80,7 +80,7 @@ h2{font-size:clamp(34px,9vw,56px);margin-bottom:26px}
 .vr{position:absolute;z-index:2;left:10px;bottom:10px;max-width:calc(100% - 20px);background:rgba(10,10,10,.78);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid rgba(232,131,47,.55);color:#fff;font-size:10px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;padding:6px 9px;border-radius:6px}
 .nm{font-size:17px;margin:4px 0 6px}
 .pr{color:var(--mut)}.pr b{color:var(--or);font-size:20px}
-.chips{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:26px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:26px}.copy-cat{border:1px solid var(--ln);border-radius:8px;padding:8px 12px;color:var(--mut);font-size:13px;font-weight:700}.copy-cat:hover{color:var(--tx);border-color:var(--or)}
 .chips button{border:1px solid var(--ln);border-radius:8px;padding:12px 20px;font-weight:900;font-size:13px;letter-spacing:.14em;text-transform:uppercase}
 .chips button.on{background:var(--or);border-color:var(--or);color:#111}
 .chips button{display:inline-flex;flex-direction:column;align-items:center;justify-content:center}
@@ -345,15 +345,15 @@ a.logo{text-decoration:none;color:inherit}
 <div class="bar"><div class="trk"><div class="g"><span>Frete grátis para todo o Brasil</span><i>·</i><span>Pronta entrega: 4 a 7 dias úteis</span><i>·</i><span>Encomenda: 20 a 30 dias úteis</span><i>·</i></div><div class="g" aria-hidden="true"><span>Frete grátis para todo o Brasil</span><i>·</i><span>Pronta entrega: 4 a 7 dias úteis</span><i>·</i><span>Encomenda: 20 a 30 dias úteis</span><i>·</i></div><div class="g" aria-hidden="true"><span>Frete grátis para todo o Brasil</span><i>·</i><span>Pronta entrega: 4 a 7 dias úteis</span><i>·</i><span>Encomenda: 20 a 30 dias úteis</span><i>·</i></div><div class="g" aria-hidden="true"><span>Frete grátis para todo o Brasil</span><i>·</i><span>Pronta entrega: 4 a 7 dias úteis</span><i>·</i><span>Encomenda: 20 a 30 dias úteis</span><i>·</i></div><div class="g" aria-hidden="true"><span>Frete grátis para todo o Brasil</span><i>·</i><span>Pronta entrega: 4 a 7 dias úteis</span><i>·</i><span>Encomenda: 20 a 30 dias úteis</span><i>·</i></div><div class="g" aria-hidden="true"><span>Frete grátis para todo o Brasil</span><i>·</i><span>Pronta entrega: 4 a 7 dias úteis</span><i>·</i><span>Encomenda: 20 a 30 dias úteis</span><i>·</i></div></div></div>
 <header>
 <button class="ic" id="bm" aria-label="Abrir menu"><svg class="i"><use/></svg></button>
-<a class="logo" id="lg" href="#" aria-label="Voltar ao início"><div class="mark">NC</div><div class="lt"><b>NC SPORTS</b><small>NORTHERN CLOTHES</small></div></a>
-<nav class="nv" aria-label="Principal"><a href="#" id="n0">Início</a><a href="#cats" data-sp="cats">Categorias</a><a href="#valores" data-sp="valores">Valores</a><a href="#" data-g>Medidas</a><a href="#" data-pr>Envio</a><a href="#sobre" data-sp="sobre">Quem somos</a><a href="#loja" data-k="pronta" class="nvp">Pronta entrega</a></nav>
+<a class="logo" id="lg" href="#inicio" aria-label="Voltar ao início"><div class="mark">NC</div><div class="lt"><b>NC SPORTS</b><small>NORTHERN CLOTHES</small></div></a>
+<nav class="nv" aria-label="Principal"><a href="#inicio" id="n0">Início</a><a href="#categorias" data-sp="cats">Categorias</a><a href="#valores" data-sp="valores">Valores</a><a href="#medidas" data-g>Medidas</a><a href="#envio" data-pr>Envio</a><a href="#quem-somos" data-sp="sobre">Quem somos</a><a href="#pronta-entrega" data-k="pronta" class="nvp">Pronta entrega</a></nav>
 <div style="display:flex"><button class="ic" id="bs" aria-label="Buscar"><svg class="i"><use/></svg></button><button class="ic" id="bb" aria-label="Abrir sacola"><svg class="i"><use/></svg><span class="cnt" id="cn">0</span></button></div>
 </header>
 <div id="sb"><input id="q" type="search" placeholder="Buscar camisas" aria-label="Buscar camisas"></div>
 <main>
 <div class="hero">
 <div class="sl s1 on"></div><div class="sl s2"><div class="sh" id="hs"></div></div>
-<div class="hc"><h1 id="ht">Vista sua paixão.</h1><p id="hp">Camisas nacionais e internacionais com envio para todo o Brasil.</p><a class="btn" href="#loja">Ver camisas</a></div>
+<div class="hc"><h1 id="ht">Vista sua paixão.</h1><p id="hp">Camisas nacionais e internacionais com envio para todo o Brasil.</p><a class="btn" href="#todas">Ver camisas</a></div>
 <div class="dots"><button class="on" aria-label="Slide 1"></button><button aria-label="Slide 2"></button></div>
 </div>
 <section id="cats"><div class="eb">Navegue</div><h2>Escolha sua categoria</h2><div class="grid" id="ct"></div></section>
@@ -379,7 +379,7 @@ a.logo{text-decoration:none;color:inherit}
 </section>
 
 <section id="medidas"><div class="mw"><button class="mc" data-g><div class="ig" style="margin:0;flex:none"><svg viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2"/></svg></div><span><b>Guia de tamanhos</b><small>Confira as medidas de cada modelo</small></span><em>»</em></button><button class="mc" data-pr><div class="ig" style="margin:0;flex:none"><svg viewBox="0 0 24 24"><path d="M2 6h12v10H2zM14 9h4l4 4v3h-8z"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></div><span><b>Prazo de entrega</b><small>Pronta entrega (4 a 7 dias) ou encomenda (20 a 30 dias)</small></span><em>»</em></button></div></section>
-<section id="loja"><div class="cat-head"><div class="cat-title"><div class="eb">Catálogo</div><h2>Camisas</h2></div><label class="catalog-search" id="csearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16 16 5 5"></path></svg><input id="cq" type="search" placeholder="Buscar camisas" aria-label="Buscar time, camisa ou categoria"></label></div><div class="catbar"><div class="chips" id="ch"></div></div><div class="tipos" id="tp" hidden></div><div class="sc" id="sc"></div><div id="nr" style="color:var(--mut);margin:-12px 0 20px"></div><div class="grid" id="gr"></div><div class="pgn" id="pgn"></div><div class="help" id="help"><div><b>Não encontrou o que queria?</b><span>Me chame no WhatsApp</span></div><a id="whelp" href="#" target="_blank" rel="noopener">Chamar no WhatsApp</a></div></section>
+<section id="loja"><div class="cat-head"><div class="cat-title"><div class="eb">Catálogo</div><h2>Camisas</h2></div><label class="catalog-search" id="csearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16 16 5 5"></path></svg><input id="cq" type="search" placeholder="Buscar camisas" aria-label="Buscar time, camisa ou categoria"></label></div><div class="catbar"><div class="chips" id="ch"></div></div><div class="tipos" id="tp" hidden></div><div class="sc" id="sc"></div><div style="display:flex;gap:12px;align-items:center;justify-content:space-between;margin:-12px 0 20px"><div id="nr" style="color:var(--mut)"></div><button type="button" class="copy-cat" id="copy-cat">Copiar link desta categoria</button></div><div class="grid" id="gr"></div><div class="pgn" id="pgn"></div><div class="help" id="help"><div><b>Não encontrou o que queria?</b><span>Me chame no WhatsApp</span></div><a id="whelp" href="#" target="_blank" rel="noopener">Chamar no WhatsApp</a></div></section>
 <section id="info" style="padding-top:0"><div class="ib"><article class="ik"><div class="ig"><svg viewBox="0 0 24 24"><path d="M2 6h12v10H2zM14 9h4l4 4v3h-8z"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></div><h3>Frete grátis</h3><p>Para todo o Brasil, em todos os pedidos.</p></article><article class="ik"><div class="ig"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg></div><h3>Formas de pagamento</h3><div class="pm"><div><b>PIX</b><small>5% de desconto</small></div><div><b>Cartão</b><small>Até 3x sem juros</small></div></div><p class="n2">De 4x a 12x no cartão, o acréscimo da operadora é calculado e mostrado antes da confirmação. A disponibilidade do modelo e tamanho é confirmada após o pagamento; se não houver, combinamos troca ou reembolso integral.</p></article><article class="ik"><div class="ig"><svg viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg></div><h3>Acompanhamento completo</h3><p>Todos os pedidos incluem envio de foto da camisa antes do despacho, código de rastreamento e suporte até a entrega.</p></article></div></section>
 <section id="sobre"><div class="eb">Quem somos</div><h2>NC Sports<em>Northern Clothes</em></h2>
 <p class="ab">Somos a NC Sports, uma loja especializada em camisas de time, com foco em qualidade, variedade e atendimento de confiança. Desde 2021, levamos a paixão pelo futebol para todo o Brasil, sempre com os melhores preços e um atendimento diferenciado, com frete grátis.</p>
@@ -405,7 +405,7 @@ a.logo{text-decoration:none;color:inherit}
 <div class="fc"><div class="logo"><div class="mark">NC</div><div class="lt" style="color:var(--tx)"><b>NC SPORTS</b><small>NORTHERN CLOTHES</small></div></div>
 <p style="margin-top:16px;max-width:34ch">Camisas de time nacionais e internacionais, com atendimento direto pelo WhatsApp.</p></div>
 <div class="fc"><h4>Loja</h4><div id="fl"></div></div>
-<div class="fc"><h4>Informações</h4><a href="#sobre">Quem somos</a><a href="#valores">Tabela de valores</a><a href="#" data-g>Guia de tamanhos</a><a href="#" data-pr>Prazo de entrega</a><a href="#trocas">Trocas e reembolso</a></div>
+<div class="fc"><h4>Informações</h4><a href="#quem-somos">Quem somos</a><a href="#valores">Tabela de valores</a><a href="#medidas" data-g>Guia de tamanhos</a><a href="#envio" data-pr>Prazo de entrega</a><a href="#trocas">Trocas e reembolso</a></div>
 <div class="fc"><h4>Contato</h4><a class="ci" id="wf" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>(38) 98417-2262</a><a class="ci" href="https://instagram.com/NCSports_mg" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6"/></svg>@NCSports_mg</a></div>
 </div>
 <div class="fk">© <span id="yr">2026</span> Northern Clothes Sports. Todos os direitos reservados.</div>
@@ -550,6 +550,28 @@ const col=v?`<path d="M70 20q30 10 60 0" fill="none" stroke="${t}" stroke-width=
 return`<svg viewBox="0 0 200 220" role="img" aria-label="${p.name}"><defs><clipPath id="${id}"><path d="${B}"/></clipPath></defs><g clip-path="url(#${id})">${f}</g><path d="M10 80l25 15M165 95l25-15" stroke="${t}" stroke-width="8"/>${col}${p.k?emb(p.k):""}<path d="${B}" fill="none" stroke="rgba(0,0,0,.3)"/></svg>`}
 const from=p=>p.pr!=null?p.pr:Math.min(p.nac,p.int);
 let flt="todas",qs="",pg=1,sb="";
+const CAT_SLUGS={todas:"todas",pronta:"pronta-entrega",selecoes:"selecoes",premier:"premier-league",laliga:"la-liga",portugal:"primeira-liga",ligue1:"ligue-1",seriea:"serie-a",bundesliga:"bundesliga",clubes:"clubes-brasileiros",retro:"retro",outras:"outros-clubes",treino:"agasalhos-e-treino",nba:"nba-nfl-mlb-nhl"};
+const SLUG_CATS={};Object.entries(CAT_SLUGS).forEach(([k,v])=>{SLUG_CATS[v]=k;SLUG_CATS[k]=k});
+const TYPE_SLUGS={men:"masculina",women:"feminina",kids:"infantil"};
+const SLUG_TYPES={masculina:"men",feminina:"women",infantil:"kids",men:"men",women:"women",kids:"kids"};
+window.TP=window.TP||"";
+let returnHash="#inicio";
+const slugify=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+function shopHash(){
+  let hash="#"+(CAT_SLUGS[flt]||"todas");
+  if(window.TP&&TYPE_SLUGS[window.TP])hash+="/"+TYPE_SLUGS[window.TP];
+  if(sb)hash+="/"+slugify(sb);
+  return hash;
+}
+function setHash(hash,push=true){
+  if(location.hash===hash)return;
+  if(push)history.pushState(null,"",hash);else history.replaceState(null,"",hash);
+}
+window.__ncSyncShopHash=(push=true)=>setHash(shopHash(),push);
+function rememberReturnHash(){
+  if(!/^#p-\d+$/.test(location.hash)&&!["#medidas","#guia-de-tamanhos","#envio","#prazo-de-entrega"].includes(location.hash)&&!/^#medidas\//.test(location.hash))returnHash=location.hash||"#inicio";
+}
+
 function fitT(){document.querySelectorAll(".tile h3").forEach(h=>{const w=h.closest(".tile").clientWidth;if(w<200){h.style.fontSize="";return}const s=document.createElement("span");s.style.cssText="position:absolute;visibility:hidden;white-space:nowrap;font-size:100px;line-height:1";s.textContent=h.textContent;h.appendChild(s);const n=s.offsetWidth;s.remove();if(n)h.style.fontSize=Math.min(24,(w-26)/n*100)+"px"})}
 addEventListener("resize",fitT);if(document.fonts)document.fonts.ready.then(fitT);
 const GLX={pronta:'<svg viewBox="0 0 100 100"><path d="M6 26h52v42H6z" fill="#1a1a1a"/><path d="M58 40h20l16 17v11H58z" fill="#e8832f"/><path d="M65 46h10l9 10H65z" fill="#1a1a1a"/><text x="32" y="50" text-anchor="middle" font-family="Barlow,Inter,Arial,sans-serif" font-size="21" font-weight="900" fill="#e8832f">4-7</text><text x="32" y="62" text-anchor="middle" font-family="Barlow,Inter,Arial,sans-serif" font-size="9" font-weight="900" fill="#fff">DIAS</text><circle cx="26" cy="72" r="9" fill="#1a1a1a" stroke="#e8832f" stroke-width="3"/><circle cx="76" cy="72" r="9" fill="#1a1a1a" stroke="#e8832f" stroke-width="3"/></svg>',retro:'<svg viewBox="0 0 100 100"><path d="M30 14L16 22 4 42l15 8 5-9v50h52V41l5 9 15-8-12-20-14-8q-20 12-40 0z" fill="#1a1a1a"/><path d="M30 14l12 17 8-9-9-11zM70 14L58 31l-8-9 9-11z" fill="#e8832f"/><path d="M24 54h52v9H24z" fill="#e8832f"/><path d="M50 22v22" stroke="#e8832f" stroke-width="2.5"/><circle cx="50" cy="30" r="1.6" fill="#1a1a1a"/><circle cx="50" cy="38" r="1.6" fill="#1a1a1a"/><path d="M4 42l15 8M96 42l-15 8" stroke="#e8832f" stroke-width="4"/></svg>',outras:'<svg viewBox="0 0 100 100"><path d="M50 5L90 18V52Q90 80 50 96Q10 80 10 52V18z" fill="#1a1a1a"/><path d="M50 13L82 23V52Q82 74 50 88Q18 74 18 52V23z" fill="none" stroke="#e8832f" stroke-width="3"/><text x="50" y="66" text-anchor="middle" font-family="Barlow,Inter,Arial,sans-serif" font-size="58" font-weight="900" fill="#e8832f">?</text></svg>',treino:'<svg viewBox="0 0 100 100"><path d="M36 8h28l4 6 16 8 12 52-14 4-8-30v48H26V48l-8 30-14-4 12-52 16-8z" fill="#1a1a1a"/><rect x="36" y="6" width="28" height="14" rx="3" fill="#333"/><path d="M50 20v76" stroke="#e8832f" stroke-width="3"/><rect x="47.5" y="22" width="5" height="9" rx="1.5" fill="#e8832f"/><path d="M20 30L11 72M80 30l9 42" stroke="#e8832f" stroke-width="3.5"/></svg>',nba:'<svg viewBox="0 0 100 100"><g transform="translate(27 27)"><circle r="19" fill="#e8832f" stroke="#1a1a1a" stroke-width="2.5"/><path d="M0-19V19M-19 0H19M-13-13Q-5 0-13 13M13-13Q5 0 13 13" fill="none" stroke="#1a1a1a" stroke-width="2"/></g><g transform="translate(73 27) rotate(-35)"><ellipse rx="21" ry="12.5" fill="#e8832f" stroke="#1a1a1a" stroke-width="2.5"/><path d="M-8 0H8M-4-4V4M0-4V4M4-4V4" stroke="#1a1a1a" stroke-width="2"/><path d="M-15-8Q-12 0-15 8M15-8Q12 0 15 8" fill="none" stroke="#1a1a1a" stroke-width="2"/></g><g transform="translate(27 73)"><circle r="19" fill="#fff" stroke="#1a1a1a" stroke-width="2.5"/><path d="M-11-15Q-3 0-11 15M11-15Q3 0 11 15" fill="none" stroke="#e8832f" stroke-width="2.4" stroke-dasharray="3.2 2.6"/></g><g transform="translate(73 73)"><path d="M-20-3v9a20 8 0 0 0 40 0v-9z" fill="#1a1a1a"/><ellipse cy="-3" rx="20" ry="8" fill="#3a3a3a" stroke="#1a1a1a" stroke-width="2"/><path d="M-12-3a12 4 0 0 1 24 0" fill="none" stroke="#e8832f" stroke-width="2"/></g></svg>'};
@@ -559,11 +581,11 @@ const chx=$("#ch").scrollLeft;$("#ch").innerHTML=[["todas","Todas"],...act()].ma
 {const c=$("#ch"),a=c.querySelector(".on");c.scrollLeft=chx;if(a&&(a.offsetLeft<c.scrollLeft||a.offsetLeft+a.offsetWidth>c.scrollLeft+c.clientWidth))c.scrollLeft=a.offsetLeft-(c.clientWidth-a.offsetWidth)/2}
 $("#sc").innerHTML=(SUBS[flt]||[]).length?`<div class="dd"><button class="ddb" data-dd aria-haspopup="true" aria-expanded="false">${SUBL[flt]||"Time"}: <b>${sb||"Todos"}</b><i></i></button><div class="ddp" id="ddp" hidden>${[["",SUBA[flt]||"Todos os times"],...SUBS[flt].map(s=>[s,s])].map(([k,v])=>`<button data-sb="${k}" class="${k===sb?"on":""}">${v}</button>`).join("")}</div></div>`:"";
 $("#fl").innerHTML=[["todas","Todas as camisas"],...act().filter(([k])=>["selecoes","clubes","retro"].includes(k))].map(([k,v])=>`<a href="#loja" data-k="${k}">${v}</a>`).join("");
-$("#mn").innerHTML=[["todas","Todas as camisas"],...act()].map(([k,v])=>`<button data-k="${k}">${v}${cs(k)}</button>`).join("")+"<button data-g>Guia de tamanhos</button><button data-pr>Prazo de entrega</button>"}
+$("#mn").innerHTML=[["todas","Todas as camisas"],...act()].map(([k,v])=>`<button data-k="${k}">${v}${cs(k)}</button>`).join("")+"<button data-g>Guia de tamanhos</button><button data-pr>Prazo de entrega</button>";const cc=$("#copy-cat");if(cc)cc.textContent="Copiar link: "+(flt==="todas"?"Todas":CATS[flt]||flt)}
 const nz=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const searchText=p=>p._st||(p._st=nz([p.name,p.raw,p.team,p.tm,p.sub,p._cat,p._lg,p.cat,p.id,p.ver].filter(Boolean).join(" ")));
 const queryMatches=(p,q)=>{const text=searchText(p),terms=nz(q).split(/\s+/).filter(Boolean);return terms.every(term=>text.includes(term))};
-function shop(){const l=P.filter(p=>(flt==="todas"||(flt==="pronta"?p.nat:(p.cat===flt||p._alsoCat===flt)))&&(!sb||p.sub===sb||p._alsoSub===sb||p._lg===sb)&&(!window.TP||p.grp===window.TP)&&queryMatches(p,qs)).sort((a,b)=>(b.img?1:0)-(a.img?1:0));const np=Math.max(1,Math.ceil(l.length/PER));if(pg>np)pg=np;
+function shop(){const l=P.filter(p=>(flt==="todas"||(flt==="pronta"?p.nat:(p.cat===flt||p._alsoCat===flt)))&&(!sb||p.sub===sb||p._alsoSub===sb||p._lg===sb)&&(!window.TP||p.grp===window.TP)&&queryMatches(p,qs)).sort((a,b)=>((b.manual?1:0)-(a.manual?1:0))||((b.img?1:0)-(a.img?1:0)));const np=Math.max(1,Math.ceil(l.length/PER));if(pg>np)pg=np;
 $("#nr").textContent=l.length.toLocaleString("pt-BR")+(l.length===1?" camisa":" camisas");
 $("#gr").innerHTML=l.slice((pg-1)*PER,pg*PER).map(p=>`<button class="card" data-id="${p.id}"><div class="ph">${p.nat?'<span class="badge">PRONTA ENTREGA</span>':""}${shirt(p)}${p.ver?`<span class="vr">${p.ver}</span>`:""}</div><div class="tm">${esc(p.tm||p.sub||p.team)}</div><div class="nm">${esc(p.name)}</div><div class="pr">${p.priceRange?`<b>${money((p.range||[320,450])[0])} – ${money((p.range||[320,450])[1])}</b>`:p.consult?"A consultar":`${p.pr!=null?"":"a partir de "}<b>${money(from(p))}</b><small>No Pix: ${money(pixPrice(from(p)))} · até ${ncInstallments()}x sem juros</small>`}</div></button>`).join("")||"<p style='color:var(--mut)'>"+(flt==="pronta"&&!qs&&!window.TP?"Em breve! Estamos separando as camisas de pronta entrega (4 a 7 dias \u00FAteis).":sb?"Novos modelos de "+sb+" em breve.":flt!=="todas"&&!qs?"Novos modelos desta categoria em breve.":"Nenhuma camisa encontrada.")+" Chame a gente no WhatsApp que a gente encontra.</p>";drawPg(l.length)}
 const PER=20;
@@ -575,28 +597,29 @@ h+=`<button data-pg="${pg+1}"${pg>=n?" disabled":""} aria-label="Pr\u00F3xima p\
 document.addEventListener("click",e=>{const b=e.target.closest("[data-pg]");if(!b||b.disabled)return;pg=+b.dataset.pg;shop();$("#loja").scrollIntoView({behavior:"smooth"})});
 document.addEventListener("click",e=>{const p=$("#ddp");if(!p)return;const b=e.target.closest("[data-dd]");if(b){p.hidden=!p.hidden;b.setAttribute("aria-expanded",!p.hidden)}else if(!e.target.closest("#ddp"))p.hidden=true});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){const p=$("#ddp");if(p)p.hidden=true}});
-document.addEventListener("click",e=>{const b=e.target.closest("[data-sb]");if(!b)return;sb=b.dataset.sb;pg=1;cats();shop()});
-function pick(k){flt=k;qs="";pg=1;sb="";$("#q").value="";cats();shop();closeAll();$("#loja").scrollIntoView({behavior:"smooth"})}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-sb]");if(!b)return;sb=b.dataset.sb;pg=1;setHash(shopHash());cats();shop()});
+function pick(k){flt=k;qs="";pg=1;sb="";$("#q").value="";$("#cq").value="";setHash(shopHash());returnHash=location.hash;hideAll();cats();shop();$("#loja").scrollIntoView({behavior:"smooth"})}
 document.addEventListener("click",e=>{const k=e.target.closest("[data-k]");if(k){e.preventDefault();pick(k.dataset.k)}});
 function hideAll(){document.querySelectorAll(".pn").forEach(p=>p.classList.remove("on"));$("#ov").classList.remove("on")}
-function closeAll(){hideAll();if(/^#p-/.test(location.hash))history.replaceState(null,"",location.pathname+location.search)}
+function closeAll(){hideAll();if(/^#p-\d+$/.test(location.hash)||["#medidas","#guia-de-tamanhos","#envio","#prazo-de-entrega"].includes(location.hash)||/^#medidas\//.test(location.hash))history.replaceState(null,"",returnHash||shopHash())}
 function openP(id){hideAll();$(id).classList.add("on");$("#ov").classList.add("on")}
 $("#ov").onclick=closeAll;document.querySelectorAll("[data-c]").forEach(b=>b.onclick=closeAll);
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAll()});
 $("#bm").onclick=()=>openP("#menu");$("#bb").onclick=()=>{drawBag();openP("#bag")};
 $("#bs").onclick=()=>{$("#sb").classList.toggle("on");$("#q").focus()};
-function searchCatalog(value){qs=value.toLowerCase().trim();flt="todas";pg=1;sb="";$("#q").value=value;$("#cq").value=value;cats();shop();$("#gr").scrollIntoView({behavior:"smooth",block:"start"})}
+function searchCatalog(value){qs=value.toLowerCase().trim();flt="todas";pg=1;sb="";$("#q").value=value;$("#cq").value=value;setHash(shopHash(),false);cats();shop();$("#gr").scrollIntoView({behavior:"smooth",block:"start"})}
 $("#q").oninput=e=>searchCatalog(e.target.value);$("#cq").oninput=e=>searchCatalog(e.target.value);
+$("#copy-cat").onclick=async()=>{const url=location.origin+location.pathname+shopHash();try{await navigator.clipboard.writeText(url);$("#copy-cat").textContent="Link copiado!"}catch(e){prompt("Copie o link desta categoria:",url)}setTimeout(()=>cats(),1800)};
 const wa=t=>`https://api.whatsapp.com/send?phone=${WA}&text=${encodeURIComponent(t)}`;
 ["#wc","#wf","#wb"].forEach(s=>$(s).href=wa("Ol\u00E1! Vim pelo site da NC Sports."));
 $("#whelp").href=wa("Ol\u00E1! N\u00E3o encontrei o que queria no site da NC Sports. Pode me ajudar?");
 $("#whelp").addEventListener("click",e=>{const q=(typeof qs==="string"?qs:"").trim();e.currentTarget.href=wa("Ol\u00E1! N\u00E3o encontrei o que queria no site da NC Sports."+(q?" Estou procurando: "+q+".":" Pode me ajudar?"))});
 let S,bag=[];
 const price=(p,o,z,x)=>(p.pr!=null?p.pr:(o==="nac"?p.nac:p.int))+(x?ncPrice("personalizacao"):0),OL={nac:"Pronta entrega",int:"Encomenda",fg:"Frete gr\u00E1tis"};
-function detail(id,h){if(!P.some(x=>x.id===id))return;S={p:P.find(x=>x.id===id),z:null,q:1,v:0,x:false,nm:"",nu:"",o:"int"};drawD();openP("#sheet");$("#sheet").scrollTop=0;if(!h)location.hash="p-"+id}
+function detail(id,h){if(!P.some(x=>x.id===id))return;const p=P.find(x=>x.id===id);if(!h)rememberReturnHash();S={p,z:null,q:1,v:0,x:false,nm:"",nu:"",o:p.manual&&p.nat&&!p.encomenda?"nac":"int"};drawD();openP("#sheet");$("#sheet").scrollTop=0;if(!h)setHash("#p-"+id)}
 function drawD(){if(S.o==="nac")S.x=false;const{p,o,z,q,v,x}=S,t=price(p,o,z,x)*q;
 $("#pd").innerHTML=`<button class="bk" data-bk>\u2190 Voltar para a loja</button><div class="pdl"><div class="ph galmain">${shirt(p,v)}${p.img&&p.img.length>1?`<button class="galnav prev" data-v="${(v+p.img.length-1)%p.img.length}" aria-label="Foto anterior">‹</button><button class="galnav next" data-v="${(v+1)%p.img.length}" aria-label="Próxima foto">›</button>`:""}</div>${p.img&&p.img.length>1?`<div class="sw" aria-label="Miniaturas das fotos">${p.img.map((src,i)=>`<button class="${v===i?"on":""}" data-v="${i}" aria-label="Ver foto ${i+1}" aria-pressed="${v===i}"><img src="${src}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.hidden=true"></button>`).join("")}</div>`:""}<div class="pdd"><h3>Descri\u00E7\u00E3o do produto</h3><p>${esc(p.dsc||p.d)}</p></div></div><div class="pdr"><div class="eb">${esc(p.team)}</div><h2>${esc(p.name)}</h2><div class="big">${p.priceRange?`${money((p.range||[320,450])[0])} – ${money((p.range||[320,450])[1])}`:p.consult?"A consultar":money(price(p,o,z,x))}</div>${p.consult?"":`<p class="price-note">No Pix: <b>${money(pixPrice(price(p,o,z,x)))}</b> · ou em até <b>${ncInstallments()}x de ${money(price(p,o,z,x)/ncInstallments())} sem juros</b> no cartão</p>`}
-${p.consult?'<p class="nt">O valor exato varia conforme o modelo; consulte pelo WhatsApp.</p>':`<div class="lb">Tipo de envio</div><div class="opts">${["nac","int"].map(k=>{const off=k==="nac"&&!p.nat;return`<button class="opt ${o===k?"on":""}${off?" off":""}"${off?` disabled aria-disabled="true"`:""} data-o="${k}">${k==="nac"?"Pronta entrega":"Encomenda"}<b>${money(price(p,k,null))}</b><small>${off?"Sob consulta":k==="nac"?"4 a 7 dias \u00FAteis":"20 a 30 dias \u00FAteis"}</small></button>`}).join("")}</div>
+${p.consult?'<p class="nt">O valor exato varia conforme o modelo; consulte pelo WhatsApp.</p>':`<div class="lb">Tipo de envio</div><div class="opts">${["nac","int"].map(k=>{const off=(k==="nac"&&!p.nat)||(k==="int"&&p.manual&&!p.encomenda);return`<button class="opt ${o===k?"on":""}${off?" off":""}"${off?` disabled aria-disabled="true"`:""} data-o="${k}">${k==="nac"?"Pronta entrega":"Encomenda"}<b>${money(price(p,k,null))}</b><small>${off?(p.manual?"Indisponível":"Sob consulta"):k==="nac"?"4 a 7 dias \u00FAteis":"20 a 30 dias \u00FAteis"}</small></button>`}).join("")}</div>
 `}<div class="lb" style="display:flex;justify-content:space-between;align-items:baseline">${p.consult?"Tamanho (opcional)":"Selecione o tamanho"}<button type="button" class="gl" data-g="${gTab(p)}">Guia de tamanhos</button></div><div class="sz">${(p.sz||["P","M","G","GG","2XG"]).map(s=>`<button class="${z===s?"on":""}" data-z="${s}">${s}</button>`).join("")}</div>
 ${p.consult?"":`<div class="lb">Quantidade</div><div class="qt"><button data-q="-1" aria-label="Diminuir">\u2212</button><span>${q}</span><button data-q="1" aria-label="Aumentar">+</button></div>
 ${o==="nac"?`<div class="pz"><p class="nt">Personalização disponível apenas em encomenda (estoque internacional, 20 a 30 dias úteis).</p></div>`:`<div class="pz${x?" on":""}"><button type="button" data-pz aria-pressed="${!!x}"><span>Personalizar camisa<small>Nome e n\u00FAmero \u00B7 +${money(ncPrice("personalizacao"))}</small></span><i>${x?"\u2713":""}</i></button>${x?`<div class="pzf"><div><label for="pzn">Nome</label><input class="in" id="pzn" maxlength="15" placeholder="Ex.: SILVA" autocomplete="off" value="${esc(S.nm)}"></div><div><label for="pzu">N\u00FAmero</label><input class="in" id="pzu" maxlength="2" inputmode="numeric" placeholder="10" autocomplete="off" value="${esc(S.nu)}"></div></div>`:""}</div>`}
@@ -778,20 +801,78 @@ function drawG(t){const keep=$("#gd").scrollTop;$("#gd").innerHTML=`<button clas
 <img class="gi" src="${GI[t]}" alt="Tabela de medidas ${t}">
 <h3 class="gh">Como medir</h3><img class="gi" src="${GI.medir}" alt="Como medir a camisa" loading="lazy">
 <div class="ds" style="margin-top:40px"><h3>Ficou na d\u00favida?</h3><p>Informe sua altura e peso e indicamos o tamanho que costuma servir melhor.</p><a class="btn" target="_blank" rel="noopener" href="${wa("Ol\u00e1! Vim pelo site da NC Sports. Minha altura \u00e9 ___ e meu peso \u00e9 ___. Qual tamanho voc\u00eas indicam?")}"><svg class="wi" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>Falar no WhatsApp</a></div>`;$("#gd").scrollTop=keep}
-function openG(t){const keep=$("#sheet").classList.contains("on");if(!keep)hideAll();drawG(t||"torcedor");$("#guia").classList.add("on");$("#ov").classList.add("on");$("#guia").scrollTop=0}
+function openG(t,fromRoute=false){const keep=$("#sheet").classList.contains("on");if(!keep&&!fromRoute)rememberReturnHash();if(!keep)hideAll();drawG(t||"torcedor");$("#guia").classList.add("on");$("#ov").classList.add("on");$("#guia").scrollTop=0;if(!keep&&!fromRoute)setHash("#medidas"+(t&&t!=="torcedor"?"/"+t:""))}
+function closeG(){const sheetOn=$("#sheet").classList.contains("on");$("#guia").classList.remove("on");if(sheetOn){$("#ov").classList.add("on");return}if(!document.querySelector(".pn.on"))$("#ov").classList.remove("on");if(["#medidas","#guia-de-tamanhos"].includes(location.hash)||/^#medidas\//.test(location.hash))history.replaceState(null,"",returnHash||"#inicio")}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-g],[data-gt],[data-gc]");if(!b)return;e.preventDefault();const d=b.dataset;
-if("gc" in d){$("#guia").classList.remove("on");if(!document.querySelector(".pn.on"))$("#ov").classList.remove("on");return}
-if("gt" in d){const y=$("#guia").scrollTop;drawG(d.gt);$("#guia").scrollTop=y;return}openG(d.g)});
+if("gc" in d){closeG();return}
+if("gt" in d){const y=$("#guia").scrollTop;drawG(d.gt);$("#guia").scrollTop=y;if(!$("#sheet").classList.contains("on"))setHash("#medidas"+(d.gt!=="torcedor"?"/"+d.gt:""),false);return}openG(d.g)});
 $("#guia .x").innerHTML=icon("x");
-document.addEventListener("click",e=>{const b=e.target.closest("[data-pr],[data-prc]");if(!b)return;e.preventDefault();if("prc" in b.dataset){$("#prazo").classList.remove("on");if(!document.querySelector(".pn.on"))$("#ov").classList.remove("on");return}if(!$("#sheet").classList.contains("on"))hideAll();$("#prazo").classList.add("on");$("#ov").classList.add("on");$("#prazo").scrollTop=0});
-$("#lg").onclick=e=>{e.preventDefault();closeAll();flt="todas";qs="";pg=1;sb="";$("#q").value="";$("#sb").classList.remove("on");cats();shop();scrollTo({top:0,behavior:"smooth"})};
+function openPrazo(fromRoute=false){const keep=$("#sheet").classList.contains("on");if(!keep&&!fromRoute)rememberReturnHash();if(!keep)hideAll();$("#prazo").classList.add("on");$("#ov").classList.add("on");$("#prazo").scrollTop=0;if(!keep&&!fromRoute)setHash("#envio")}
+function closePrazo(){const sheetOn=$("#sheet").classList.contains("on");$("#prazo").classList.remove("on");if(sheetOn){$("#ov").classList.add("on");return}if(!document.querySelector(".pn.on"))$("#ov").classList.remove("on");if(["#envio","#prazo-de-entrega"].includes(location.hash))history.replaceState(null,"",returnHash||"#inicio")}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-pr],[data-prc]");if(!b)return;e.preventDefault();if("prc" in b.dataset){closePrazo();return}openPrazo()});
+$("#lg").onclick=e=>{e.preventDefault();hideAll();flt="todas";window.TP="";qs="";pg=1;sb="";$("#q").value="";$("#cq").value="";$("#sb").classList.remove("on");setHash("#inicio");returnHash="#inicio";cats();if(window.__ncTipos)window.__ncTipos();shop();scrollTo({top:0,behavior:"smooth"})};
 $("#wb").innerHTML='<svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>';
 $("#yr").textContent=new Date().getFullYear();$("#n0").onclick=$("#lg").onclick;$("#wq").href=wa("Ol\u00E1! Vim pelo site da NC Sports e quero saber mais.");
 (()=>{const h=$("#n0"),N=[...document.querySelectorAll(".nv [data-sp]")].map(a=>[a,$("#"+a.dataset.sp)]).filter(x=>x[1]);let lock=0;const set=c=>[h,...N.map(x=>x[0])].forEach(a=>a.classList.toggle("on",a===c));const f=()=>{if(Date.now()<lock)return;const y=150;let c=h,best=-Infinity;for(const[a,e]of N){const t=e.getBoundingClientRect().top;if(t<=y&&t>best){best=t;c=a}}if(innerHeight+scrollY>=document.documentElement.scrollHeight-4)c=N.length?N[N.length-1][0]:c;set(c)};N.forEach(([a])=>a.addEventListener("click",()=>{set(a);lock=Date.now()+900}));addEventListener("scroll",f,{passive:true});addEventListener("resize",f);f()})();
 $("#prazo .x").innerHTML=icon("x");$("#wpz").href=wa("Ol\u00E1! Vim pelo site da NC Sports e tenho uma d\u00FAvida sobre o prazo de entrega.");
 cats();shop();
-function route(){const m=/^#p-(\d+)$/.exec(location.hash);if(m){if(!S||S.p.id!==+m[1]||!$("#sheet").classList.contains("on"))detail(+m[1],true)}else closeAll()}
-addEventListener("hashchange",route);if(location.hash)route();
+function route(initial=false){
+  const raw=decodeURIComponent(location.hash.replace(/^#/,""));
+  const parts=raw.split("/").filter(Boolean);
+  const head=parts[0]||"inicio";
+  const behavior=initial?"auto":"smooth";
+  const scrollToEl=sel=>{const el=$(sel);if(el)setTimeout(()=>el.scrollIntoView({behavior}),initial?60:0)};
+  const product=/^p-(\d+)$/.exec(head);
+  if(product){
+    if(!S||S.p.id!==+product[1]||!$("#sheet").classList.contains("on"))detail(+product[1],true);
+    return;
+  }
+  if(head==="medidas"||head==="guia-de-tamanhos"){
+    const tab=["torcedor","jogador","retro","feminina","infantil","nba"].includes(parts[1])?parts[1]:"torcedor";
+    if(initial)returnHash="#inicio";
+    openG(tab,true);
+    return;
+  }
+  if(head==="envio"||head==="prazo-de-entrega"){
+    if(initial)returnHash="#inicio";
+    openPrazo(true);
+    return;
+  }
+  hideAll();
+  if(head==="inicio"||head===""){
+    returnHash="#inicio";
+    setTimeout(()=>scrollTo({top:0,behavior}),initial?60:0);
+    return;
+  }
+  const sections={categorias:"#cats",cats:"#cats",valores:"#valores","quem-somos":"#sobre",sobre:"#sobre",trocas:"#trocas",info:"#info"};
+  if(sections[head]){
+    returnHash=location.hash;
+    scrollToEl(sections[head]);
+    return;
+  }
+  if(head==="loja"||SLUG_CATS[head]){
+    flt=head==="loja"?"todas":SLUG_CATS[head];
+    qs="";pg=1;sb="";window.TP="";
+    $("#q").value="";$("#cq").value="";
+    const rest=parts.slice(1);
+    if(rest.length&&SLUG_TYPES[rest[0]]){window.TP=SLUG_TYPES[rest[0]];rest.shift()}
+    if(rest.length){
+      const wanted=rest.join("-");
+      const options=[...(SUBS[flt]||[]),...P.filter(p=>p.cat===flt||p._alsoCat===flt||(flt==="pronta"&&p.nat)).flatMap(p=>[p.sub,p._alsoSub,p._lg,p.team])].filter(Boolean);
+      sb=options.find(v=>slugify(v)===wanted)||"";
+      if(!sb)sb=wanted.replace(/-/g," ");
+    }
+    returnHash=location.hash;
+    cats();if(window.__ncTipos)window.__ncTipos();shop();
+    scrollToEl("#loja");
+    return;
+  }
+  // Ancora antiga/desconhecida: tenta o elemento com esse id, sem quebrar.
+  const el=document.getElementById(head);
+  if(el){returnHash=location.hash;scrollToEl("#"+CSS.escape(head))}
+}
+window.__ncRoute=route;
+addEventListener("hashchange",()=>route(false));if(location.hash)route(true);
 </script>
 <script>
 /* ===== Carregador do catalogo (catalogo_nc_sports.json) ===== */
@@ -979,7 +1060,7 @@ window.ncFb=function(el,id){
   const alt=pp.img.find(x=>!pp.bad.includes(x));if(alt){el.src=alt;return}
   pp.noimg=true;el.outerHTML=shirt(pp);
 };
-function heroSlides(){$("#hs").innerHTML=[...P].filter(p=>p.img&&!p.noimg).sort((a,b)=>b.id-a.id).slice(0,4).map(p=>shirt(p)).join("")}
+function heroSlides(){$("#hs").innerHTML=[...P].filter(p=>p.img&&!p.noimg&&!p.manual).sort((a,b)=>b.id-a.id).slice(0,4).map(p=>shirt(p)).join("")}
 /* ---- nomes padronizados: "Time - Ano | Uniforme · Detalhes · Cor" (o titulo original fica em p.raw) ---- */
 const NM_COLOR={white:["Branca","Branco"],black:["Preta","Preto"],red:["Vermelha","Vermelho"],yellow:["Amarela","Amarelo"],purple:["Roxa","Roxo"],gold:["Dourada","Dourado"],blue:["Azul","Azul"],green:["Verde","Verde"],orange:["Laranja","Laranja"],pink:["Rosa","Rosa"],grey:["Cinza","Cinza"],gray:["Cinza","Cinza"],silver:["Prata","Prata"],brown:["Marrom","Marrom"],beige:["Bege","Bege"],khaki:["Caqui","Caqui"],cream:["Creme","Creme"],maroon:["Vinho","Vinho"],burgundy:["Vinho","Vinho"],wine:["Vinho","Vinho"],turquoise:["Turquesa","Turquesa"],cyan:["Ciano","Ciano"],lime:["Verde-lim\u00e3o","Verde-lim\u00e3o"],cardinal:["Cardinal","Cardinal"],scarlet:["Vermelha","Vermelho"],multicolor:["Multicolor","Multicolor"],ivory:["Marfim","Marfim"],olive:["Verde-oliva","Verde-oliva"],teal:["Verde-azulado","Verde-azulado"],coffee:["Caf\u00e9","Caf\u00e9"],multi:["Multicolor","Multicolor"],camel:["Camel","Camel"],navy:["Azul marinho","Azul marinho"],royal:["Azul royal","Azul royal"],sky:["Azul celeste","Azul celeste"]};
 const NM_SHADE={light:"claro",dark:"escuro",deep:"escuro"};
@@ -1085,21 +1166,50 @@ function standardizedName(p){
   return title+(tag?" ("+tag+")":"");
 }
 
-function apply(data){
-  const items=list(data).map(toProduct).filter(Boolean);
-  buildSubs(items);
-  items.forEach(p=>{p.raw=p.name;p.name=standardizedName(p);p.d=p.raw;if(!p._t&&!p.tm&&!p.sub){const f=String(p.name).split(" - ")[0].trim();if(f&&f!==p.name&&f.length<40)p.team=f}p.sname=p.name;const _n=NOMES[p.id],_f=FOTOS[p.id],_d=DESCRICOES[p.id];if(_n)p.name=String(_n);if(_f&&_f.length){p.img=[].concat(_f);p.noimg=false}else if(FOTOS_PASTA_SET.has(p.id)){p.img=["fotos/"+p.id+"-1.jpg","fotos/"+p.id+"-2.jpg"];p.noimg=false}if(_d)p.dsc=String(_d)});
-  items.sort((a,b)=>(b.img?1:0)-(a.img?1:0)); /* camisas sem foto ficam por ultimo */
+function manualToProduct(r){
+  if(!r||typeof r!=="object")return null;
+  const id=parseInt(r.id,10);if(!Number.isFinite(id)||id<=900000000)return null;
+  const ver=String(r.version||"Torcedor");
+  const grp=ver==="Infantil"?"kids":ver==="Feminina"?"women":"men";
+  const price=Number(r.price_cents)/100;
+  if(!Number.isFinite(price)||price<=0)return null;
+  return {
+    id,manual:true,grp,
+    name:String(r.name||""),raw:String(r.name||""),sname:String(r.name||""),
+    cat:String(r.category||"outras"),_cat:String(r.category||"outras"),
+    team:String(r.team||""),tm:String(r.team||""),sub:String(r.team||""),
+    ver,c:["#222","#fff","#e8832f"],
+    d:String(r.description||r.name||""),dsc:String(r.description||""),
+    sz:Array.isArray(r.sizes)&&r.sizes.length?r.sizes.map(String):["P","M","G","GG","2XG"],
+    nat:!!r.pronta_entrega,encomenda:!!r.encomenda,
+    pr:price,consult:false,priceRange:false,range:null,
+    img:r.photo_url?[String(r.photo_url)]:undefined
+  };
+}
+function apply(data,manualData){
+  const supplierItems=list(data).map(toProduct).filter(Boolean);
+  buildSubs(supplierItems);
+  const manualItems=(Array.isArray(manualData)?manualData:[]).map(manualToProduct).filter(Boolean);
+  const seen=new Set();
+  const items=[...manualItems,...supplierItems].filter(p=>{if(seen.has(p.id))return false;seen.add(p.id);return true});
+  manualItems.forEach(p=>{
+    if(p.cat&&p.team){
+      if(!SUBS[p.cat])SUBS[p.cat]=[];
+      if(!SUBS[p.cat].includes(p.team)){SUBS[p.cat].push(p.team);SUBS[p.cat].sort(byPt)}
+    }
+  });
+  items.forEach(p=>{if(p.manual)return;p.raw=p.name;p.name=standardizedName(p);p.d=p.raw;if(!p._t&&!p.tm&&!p.sub){const f=String(p.name).split(" - ")[0].trim();if(f&&f!==p.name&&f.length<40)p.team=f}p.sname=p.name;const _n=NOMES[p.id],_f=FOTOS[p.id],_d=DESCRICOES[p.id];if(_n)p.name=String(_n);if(_f&&_f.length){p.img=[].concat(_f);p.noimg=false}else if(FOTOS_PASTA_SET.has(p.id)){p.img=["fotos/"+p.id+"-1.jpg","fotos/"+p.id+"-2.jpg"];p.noimg=false}if(_d)p.dsc=String(_d)});
+  items.sort((a,b)=>((b.manual?1:0)-(a.manual?1:0))||((b.img?1:0)-(a.img?1:0))); /* manuais primeiro; sem foto por ultimo */
   P.length=0;items.forEach(p=>P.push(p));
   window.__cc={todas:items.length};items.forEach(p=>{window.__cc[p.cat]=(window.__cc[p.cat]||0)+1;if(p._alsoCat&&p._alsoCat!==p.cat)window.__cc[p._alsoCat]=(window.__cc[p._alsoCat]||0)+1});
   window.__cc.pronta=items.filter(p=>p.nat).length;heroSlides();cats();window.__ncTipos();shop();
-  if(/^#p-/.test(location.hash))route();
+  if(location.hash&&window.__ncRoute)window.__ncRoute(true);
   return items.length;
 }
 const get=u=>fetch(u,{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);BASE=r.url||u;return r.json()});
 window.__ncApply=apply;
 /* filtro por tipo: Todas / Infantil / Feminina */
-window.TP="";
+window.TP=window.TP||"";
 window.__ncTipos=function(){
   const el=$("#tp"),n={men:0,women:0,kids:0};P.forEach(p=>{if(n[p.grp]!==undefined)n[p.grp]++});
   if(!n.kids&&!n.women){el.hidden=true;return}
@@ -1107,14 +1217,21 @@ window.__ncTipos=function(){
   el.innerHTML="<span>Tipo</span>"+opts.map(([k,v,c])=>`<button data-tp="${k}" class="${k===window.TP?"on":""}" aria-pressed="${k===window.TP}">${v}<small>${c.toLocaleString("pt-BR")}</small></button>`).join("");
   el.hidden=false;
 };
-document.addEventListener("click",e=>{const b=e.target.closest("[data-tp]");if(!b)return;window.TP=b.dataset.tp;pg=1;window.__ncTipos();shop()});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-tp]");if(!b)return;window.TP=b.dataset.tp;pg=1;if(window.__ncSyncShopHash)window.__ncSyncShopHash();window.__ncTipos();shop()});
 
+const manualPromise=fetch("/api/produtos-manuais",{headers:{"Accept":"application/json"}})
+  .then(r=>r.ok?r.json():null)
+  .then(d=>d&&Array.isArray(d.products)?d.products:[])
+  .catch(()=>[]);
 fetch("precos.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(prices=>{
     if(prices&&prices.precos_centavos){window.NC_PRICES=prices;if(window.__ncRenderPriceTable)window.__ncRenderPriceTable()}
   }).catch(()=>null)
-  .then(()=>get(JSON_URL).catch(()=>get(RAW)))
-  .then(d=>{const n=apply(d);if(!n)$("#nr").textContent="O arquivo "+JSON_URL+" foi lido, mas nenhuma camisa foi encontrada nele."})
-  .catch(e=>{console.error("Erro ao carregar "+JSON_URL,e);$("#nr").textContent="N\u00e3o foi poss\u00edvel carregar o cat\u00e1logo ("+JSON_URL+"). Confira se o arquivo est\u00e1 no GitHub e se o JSON \u00e9 v\u00e1lido."});
+  .then(()=>Promise.all([get(JSON_URL).catch(()=>get(RAW)),manualPromise]))
+  .then(([d,manuals])=>{const n=apply(d,manuals);if(!n)$("#nr").textContent="O arquivo "+JSON_URL+" foi lido, mas nenhuma camisa foi encontrada nele."})
+  .catch(async e=>{
+    const manuals=await manualPromise;
+    if(manuals.length){apply([],manuals);return}
+    console.error("Erro ao carregar "+JSON_URL,e);$("#nr").textContent="N\u00e3o foi poss\u00edvel carregar o cat\u00e1logo ("+JSON_URL+"). Confira se o arquivo est\u00e1 no GitHub e se o JSON \u00e9 v\u00e1lido."});
 })();
 </script>
 </body></html>
