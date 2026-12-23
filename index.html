@@ -1188,7 +1188,7 @@ function manualToProduct(r){
     img:(Array.isArray(r.photo_urls)&&r.photo_urls.length?r.photo_urls.map(String):r.photo_url?[String(r.photo_url)]:undefined)
   };
 }
-function apply(data,manualData){
+function apply(data,manualData,prontaData){
   const supplierItems=list(data).map(toProduct).filter(Boolean);
   buildSubs(supplierItems);
   const manualItems=(Array.isArray(manualData)?manualData:[]).map(manualToProduct).filter(Boolean);
@@ -1200,7 +1200,9 @@ function apply(data,manualData){
       if(!SUBS[p.cat].includes(p.team)){SUBS[p.cat].push(p.team);SUBS[p.cat].sort(byPt)}
     }
   });
-  items.forEach(p=>{if(p.manual)return;p.raw=p.name;p.name=standardizedName(p);p.d=p.raw;if(!p._t&&!p.tm&&!p.sub){const f=String(p.name).split(" - ")[0].trim();if(f&&f!==p.name&&f.length<40)p.team=f}p.sname=p.name;const _n=NOMES[p.id],_f=FOTOS[p.id],_d=DESCRICOES[p.id];if(_n)p.name=String(_n);if(_f&&_f.length){p.img=[].concat(_f);p.noimg=false}else if(FOTOS_PASTA_SET.has(p.id)){p.img=["fotos/"+p.id+"-1.jpg","fotos/"+p.id+"-2.jpg"];p.noimg=false}if(_d)p.dsc=String(_d)});
+  const _prontaIds=prontaData&&Array.isArray(prontaData.ids)?new Set(prontaData.ids.map(Number)):null;
+  const _prontaFotos=prontaData&&prontaData.photos&&typeof prontaData.photos==="object"?prontaData.photos:{};
+  items.forEach(p=>{if(p.manual)return;p.raw=p.name;p.name=standardizedName(p);p.d=p.raw;if(!p._t&&!p.tm&&!p.sub){const f=String(p.name).split(" - ")[0].trim();if(f&&f!==p.name&&f.length<40)p.team=f}p.sname=p.name;const _n=NOMES[p.id],_f=FOTOS[p.id],_d=DESCRICOES[p.id];if(_n)p.name=String(_n);if(_prontaIds)p.nat=_prontaIds.has(p.id);const _pf=_prontaFotos[p.id];if(Array.isArray(_pf)&&_pf.length){p.img=_pf.map(String);p.noimg=false}else if(_f&&_f.length){p.img=[].concat(_f);p.noimg=false}else if(FOTOS_PASTA_SET.has(p.id)){p.img=["fotos/"+p.id+"-1.jpg","fotos/"+p.id+"-2.jpg"];p.noimg=false}if(_d)p.dsc=String(_d)});
   items.sort((a,b)=>((b.manual?1:0)-(a.manual?1:0))||((b.img?1:0)-(a.img?1:0))); /* manuais primeiro; sem foto por ultimo */
   P.length=0;items.forEach(p=>P.push(p));
   window.__cc={todas:items.length};items.forEach(p=>{window.__cc[p.cat]=(window.__cc[p.cat]||0)+1;if(p._alsoCat&&p._alsoCat!==p.cat)window.__cc[p._alsoCat]=(window.__cc[p._alsoCat]||0)+1});
@@ -1225,14 +1227,20 @@ const manualPromise=fetch("/api/produtos-manuais",{headers:{"Accept":"applicatio
   .then(r=>r.ok?r.json():null)
   .then(d=>d&&Array.isArray(d.products)?d.products:[])
   .catch(()=>[]);
+/* Pronta entrega gerenciada no painel /admin (mesma fonte do pagamento).
+   Se a API falhar, vale a lista NAC/FOTOS deste arquivo, como antes. */
+const prontaPromise=fetch("/api/pronta-entrega",{headers:{"Accept":"application/json"}})
+  .then(r=>r.ok?r.json():null)
+  .then(d=>d&&Array.isArray(d.ids)?d:null)
+  .catch(()=>null);
 fetch("precos.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(prices=>{
     if(prices&&prices.precos_centavos){window.NC_PRICES=prices;if(window.__ncRenderPriceTable)window.__ncRenderPriceTable()}
   }).catch(()=>null)
-  .then(()=>Promise.all([get(JSON_URL).catch(()=>get(RAW)),manualPromise]))
-  .then(([d,manuals])=>{const n=apply(d,manuals);if(!n)$("#nr").textContent="O arquivo "+JSON_URL+" foi lido, mas nenhuma camisa foi encontrada nele."})
+  .then(()=>Promise.all([get(JSON_URL).catch(()=>get(RAW)),manualPromise,prontaPromise]))
+  .then(([d,manuals,pronta])=>{const n=apply(d,manuals,pronta);if(!n)$("#nr").textContent="O arquivo "+JSON_URL+" foi lido, mas nenhuma camisa foi encontrada nele."})
   .catch(async e=>{
     const manuals=await manualPromise;
-    if(manuals.length){apply([],manuals);return}
+    if(manuals.length){apply([],manuals,await prontaPromise);return}
     console.error("Erro ao carregar "+JSON_URL,e);$("#nr").textContent="N\u00e3o foi poss\u00edvel carregar o cat\u00e1logo ("+JSON_URL+"). Confira se o arquivo est\u00e1 no GitHub e se o JSON \u00e9 v\u00e1lido."});
 })();
 </script>
