@@ -53,6 +53,22 @@ export class D1Store {
           this.db.prepare(`CREATE TABLE IF NOT EXISTS nc_rate_limit (
             ip_hash TEXT PRIMARY KEY, window_start INTEGER NOT NULL, attempts INTEGER NOT NULL
           )`),
+          this.db.prepare(`CREATE TABLE IF NOT EXISTS nc_produtos_manuais (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            team TEXT NOT NULL,
+            category TEXT NOT NULL,
+            version TEXT NOT NULL,
+            price_cents INTEGER NOT NULL,
+            pronta_entrega INTEGER NOT NULL DEFAULT 0,
+            encomenda INTEGER NOT NULL DEFAULT 1,
+            sizes_json TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            active INTEGER NOT NULL DEFAULT 1,
+            photo_data_url TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+          )`),
         ]);
         try { await this.db.prepare("ALTER TABLE nc_pedidos ADD COLUMN customer_document TEXT NOT NULL DEFAULT ''").run(); } catch (e) { /* coluna ja existe */ }
       })().catch((e) => { schemaReady = null; throw e; });
@@ -150,6 +166,67 @@ export class D1Store {
         'INSERT INTO nc_pedido_eventos (order_nsu, event, payload_json, created_at) VALUES (?1, ?2, ?3, ?4)',
       ).bind(orderNsu || null, String(event).slice(0, 80), JSON.stringify(payload), nowIso()).run();
     } catch (e) { /* evento nunca derruba o fluxo */ }
+  }
+
+  async listManualProducts(activeOnly = false) {
+    await this.ensureSchema();
+    const sql = activeOnly
+      ? `SELECT id, name, team, category, version, price_cents, pronta_entrega, encomenda,
+           sizes_json, description, active, created_at, updated_at
+         FROM nc_produtos_manuais WHERE active = 1 ORDER BY updated_at DESC, id DESC LIMIT 500`
+      : 'SELECT * FROM nc_produtos_manuais ORDER BY updated_at DESC, id DESC LIMIT 500';
+    const { results } = await this.db.prepare(sql).all();
+    return results;
+  }
+
+  async getManualProduct(id) {
+    await this.ensureSchema();
+    return this.db.prepare('SELECT * FROM nc_produtos_manuais WHERE id = ?1 LIMIT 1').bind(Number(id)).first();
+  }
+
+  async getManualProductByPublicId(publicId) {
+    const id = Number(publicId) - 900000000;
+    if (!Number.isInteger(id) || id <= 0) return null;
+    return this.getManualProduct(id);
+  }
+
+  async saveManualProduct(product, id = null) {
+    await this.ensureSchema();
+    const ts = nowIso();
+    if (id) {
+      return this.db.prepare(
+        `UPDATE nc_produtos_manuais SET
+          name = ?2, team = ?3, category = ?4, version = ?5, price_cents = ?6,
+          pronta_entrega = ?7, encomenda = ?8, sizes_json = ?9, description = ?10,
+          active = ?11, photo_data_url = ?12, updated_at = ?13
+         WHERE id = ?1 RETURNING *`,
+      ).bind(Number(id), product.name, product.team, product.category, product.version,
+        product.price_cents, product.pronta_entrega, product.encomenda, product.sizes_json,
+        product.description, product.active, product.photo_data_url, ts).first();
+    }
+    return this.db.prepare(
+      `INSERT INTO nc_produtos_manuais (
+        name, team, category, version, price_cents, pronta_entrega, encomenda,
+        sizes_json, description, active, photo_data_url, created_at, updated_at
+      ) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?12) RETURNING *`,
+    ).bind(product.name, product.team, product.category, product.version, product.price_cents,
+      product.pronta_entrega, product.encomenda, product.sizes_json, product.description,
+      product.active, product.photo_data_url, ts).first();
+  }
+
+  async setManualProductActive(id, active) {
+    await this.ensureSchema();
+    return this.db.prepare(
+      'UPDATE nc_produtos_manuais SET active = ?2, updated_at = ?3 WHERE id = ?1 RETURNING *',
+    ).bind(Number(id), active ? 1 : 0, nowIso()).first();
+  }
+
+  async deleteManualProduct(id) {
+    await this.ensureSchema();
+    const row = await this.db.prepare(
+      'DELETE FROM nc_produtos_manuais WHERE id = ?1 RETURNING id',
+    ).bind(Number(id)).first();
+    return !!row;
   }
 
   async listOrders(filter) {

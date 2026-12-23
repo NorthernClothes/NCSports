@@ -2,6 +2,7 @@
 // Segredos somente em variaveis/segredos do Cloudflare Pages. Nunca no GitHub.
 import { PRECOS, productRule, calculateTotals, providerItems } from './regras.js';
 import { createStore, hasDatabase } from './store.js';
+import { MANUAL_ID_BASE, decodePhotoDataUrl, manualProductRule, publicManualProduct } from './produtos.js';
 import { randomHex, sha256Hex } from './crypto.js';
 
 export function configFromEnv(env = {}) {
@@ -344,6 +345,44 @@ export async function handleStatus(req, deps = makeDeps()) {
   });
 }
 
+export async function handleManualProducts(req, deps = makeDeps()) {
+  requireMethod(req, 'GET');
+  if (!deps.store) return jsonResponse({ ok: true, products: [] }, 200, { 'Cache-Control': 'public, max-age=30' });
+  try {
+    const rows = await deps.store.listManualProducts(true);
+    return jsonResponse(
+      { ok: true, products: rows.map(publicManualProduct) },
+      200,
+      { 'Cache-Control': 'public, max-age=30' },
+    );
+  } catch (e) {
+    return jsonResponse({ ok: true, products: [] }, 200, { 'Cache-Control': 'no-store' });
+  }
+}
+
+export async function handleManualPhoto(req, deps = makeDeps()) {
+  requireMethod(req, 'GET');
+  const url = new URL(req.url);
+  const publicId = parseInt(url.searchParams.get('id'), 10);
+  if (!deps.store || !Number.isFinite(publicId) || publicId <= MANUAL_ID_BASE) {
+    return new Response('Foto nao encontrada.', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+  }
+  const row = await deps.store.getManualProductByPublicId(publicId).catch(() => null);
+  if (!row || !Number(row.active)) {
+    return new Response('Foto nao encontrada.', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+  }
+  const photo = decodePhotoDataUrl(row.photo_data_url);
+  if (!photo) return new Response('Foto invalida.', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+  return new Response(photo.bytes, {
+    headers: {
+      'Content-Type': photo.type,
+      'Content-Length': String(photo.bytes.length),
+      'Cache-Control': 'public, max-age=86400, immutable',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+}
+
 const UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
 
 export async function handleCreateOrder(req, deps = makeDeps()) {
@@ -402,9 +441,14 @@ export async function handleCreateOrder(req, deps = makeDeps()) {
     throw new HttpError('Sua sacola esta vazia ou tem itens demais.', 422, 'itens');
   }
 
-  let catalog;
-  try { catalog = deps.catalog || await loadCatalog(cfg, fetchFn); }
-  catch (e) { throw new HttpError('Pagamento online indisponivel no momento. Finalize pelo WhatsApp.', 503, 'catalogo'); }
+  let catalog = deps.catalog || null;
+  const getCatalog = async () => {
+    if (!catalog) {
+      try { catalog = await loadCatalog(cfg, fetchFn); }
+      catch (e) { throw new HttpError('Pagamento online indisponivel no momento. Finalize pelo WhatsApp.', 503, 'catalogo'); }
+    }
+    return catalog;
+  };
 
   const items = [];
   let totalQty = 0;
@@ -414,17 +458,29 @@ export async function handleCreateOrder(req, deps = makeDeps()) {
     const shipping = cleanText(raw.shipping, 10);
     const size = cleanText(raw.size, 20);
     const qty = parseInt(raw.quantity, 10);
-    if (!Number.isFinite(id) || id <= 0 || !catalog.has(id)) throw new HttpError('Uma camisa da sacola nao foi encontrada. Atualize a pagina.', 422, 'produto');
+    if (!Number.isFinite(id) || id <= 0) throw new HttpError('Uma camisa da sacola nao foi encontrada. Atualize a pagina.', 422, 'produto');
     if (!['nac', 'int'].includes(shipping)) throw new HttpError('Tipo de envio invalido.', 422, 'envio');
     if (!Number.isFinite(qty) || qty < 1 || qty > 20) throw new HttpError('Quantidade invalida.', 422, 'quantidade');
     totalQty += qty;
     if (totalQty > 50) throw new HttpError('Quantidade total acima do limite do checkout.', 422, 'quantidade_total');
 
-    const rule = productRule(catalog.get(id));
+    let rule;
+    if (id > MANUAL_ID_BASE) {
+      const manual = await store.getManualProductByPublicId(id).catch(() => null);
+      if (!manual || !Number(manual.active)) {
+        throw new HttpError('Esta camisa nao esta mais disponivel para compra online. Atualize a pagina ou chame no WhatsApp.', 422, 'produto_manual_indisponivel');
+      }
+      rule = manualProductRule(manual);
+    } else {
+      const supplierCatalog = await getCatalog();
+      if (!supplierCatalog.has(id)) throw new HttpError('Uma camisa da sacola nao foi encontrada. Atualize a pagina.', 422, 'produto');
+      rule = productRule(supplierCatalog.get(id));
+    }
     if (!rule) throw new HttpError('Uma camisa da sacola nao esta disponivel para compra online.', 422, 'produto_indisponivel');
     if (rule.consult) throw new HttpError('Produto com valor a consultar deve ser fechado pelo WhatsApp: ' + rule.name, 422, 'consultar');
     if (!rule.sizes.includes(size)) throw new HttpError('Tamanho invalido para ' + rule.name + '.', 422, 'tamanho');
     if (shipping === 'nac' && !rule.pronta_entrega) throw new HttpError('Esta camisa nao esta em pronta entrega: ' + rule.name, 422, 'pronta_entrega');
+    if (shipping === 'int' && rule.manual && !rule.encomenda) throw new HttpError('Esta camisa esta disponivel somente em pronta entrega: ' + rule.name, 422, 'somente_pronta_entrega');
 
     const persRaw = raw.personalization && typeof raw.personalization === 'object' ? raw.personalization : {};
     const persEnabled = persRaw.enabled === true;
